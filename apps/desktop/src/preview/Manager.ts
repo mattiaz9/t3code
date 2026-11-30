@@ -1648,11 +1648,15 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         // left unhandled, so a focused iframe (e.g. Google Docs' input) keeps its own find or zoom.
         if (PAGE_FIRST_FORWARDED_COMMANDS.has(forwarded.command)) return;
         event.preventDefault();
-        if (!input.isAutoRepeat) {
+        const cyclesWorkspaceView =
+          forwarded.command === "workspaceView.next" ||
+          forwarded.command === "workspaceView.previous";
+        if (!input.isAutoRepeat || cyclesWorkspaceView) {
           if (
             forwarded.command === "workspace.focusNext" ||
             forwarded.command === "workspace.focusPrevious" ||
-            forwarded.command === "preview.focusUrl"
+            forwarded.command === "preview.focusUrl" ||
+            cyclesWorkspaceView
           ) {
             // DOM focus in the renderer cannot by itself release the guest's native keyboard focus.
             host.focus();

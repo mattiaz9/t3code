@@ -271,6 +271,7 @@ const KEYBINDING_GROUPS = [
       "filePicker",
       "projectSearch",
       "editor",
+      "workspaceView",
     ],
   },
   { id: "threads", title: msg("Threads"), prefixes: ["thread", "chat", "pullRequest"] },
@@ -474,6 +475,8 @@ export function buildKeybindingCommandOptions(
 const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "workspace.focusNext": msg("Focus Next Workspace Area"),
   "workspace.focusPrevious": msg("Focus Previous Workspace Area"),
+  "workspaceView.next": msg("Workspace View: Next"),
+  "workspaceView.previous": msg("Workspace View: Previous"),
   "composer.sendAlternate": msg("Composer: Opposite Queue or Steer Action"),
   "composer.sendBackground": msg("Composer: Start in Background"),
   "composer.sendAndNewThread": msg("Composer: Send and Start New Thread"),

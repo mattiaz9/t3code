@@ -33,6 +33,11 @@ if (!TELEMETRY_CHANNELS.includes(telemetryChannel)) {
     `T3CODE_TELEMETRY_CHANNEL must be one of ${TELEMETRY_CHANNELS.join(", ")}, got "${telemetryChannel}".`,
   );
 }
+// Fork: building with T3CODE_TELEMETRY_ENABLED=false ships analytics off unless the runtime
+// environment opts back in.
+const telemetryEnabledByDefault = !["false", "0"].includes(
+  process.env.T3CODE_TELEMETRY_ENABLED?.trim().toLowerCase() ?? "",
+);
 
 // tsdown SEA needs one chunk (sourcemaps count) and Node >=25.7, so package separately.
 // "bundle" emits the embedded CLI. "1" builds dist-exe/t3 from the bootstrap.
@@ -152,6 +157,7 @@ export default mergeConfig(
       define: {
         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
+        __T3CODE_BUILD_TELEMETRY_ENABLED__: JSON.stringify(telemetryEnabledByDefault),
         __T3CODE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T3CODE_RELAY_URL?.trim() ?? ""),
         __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(
           repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() ?? "",

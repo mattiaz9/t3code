@@ -3,6 +3,18 @@ import { create } from "zustand";
 const WORKSPACE_VIEWS = ["chat", "browser", "code"] as const;
 export type WorkspaceView = (typeof WORKSPACE_VIEWS)[number];
 
+/** The next or previous header view. Code is skipped when the thread has no workspace. */
+export function nextWorkspaceView(
+  current: WorkspaceView,
+  direction: 1 | -1,
+  codeAvailable: boolean,
+): WorkspaceView {
+  const views: readonly WorkspaceView[] = codeAvailable ? WORKSPACE_VIEWS : ["chat", "browser"];
+  const index = views.indexOf(current);
+  if (index === -1) return direction === 1 ? views[0]! : views[views.length - 1]!;
+  return views[(index + direction + views.length) % views.length]!;
+}
+
 export function isWorkspaceView(value: unknown): value is WorkspaceView {
   return WORKSPACE_VIEWS.includes(value as WorkspaceView);
 }

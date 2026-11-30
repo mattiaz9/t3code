@@ -203,6 +203,7 @@ import {
   useRightPanelStore,
 } from "../rightPanelStore";
 import {
+  nextWorkspaceView,
   selectWorkspaceView,
   useWorkspaceViewStore,
   type WorkspaceView,
@@ -3105,6 +3106,14 @@ export default function ChatView(props: ChatViewProps) {
     }
   });
 
+  const cycleWorkspaceViewStable = useStableCallback((direction: 1 | -1) => {
+    if (embedded || activeThreadKey === null) return false;
+    const next = nextWorkspaceView(workspaceView, direction, activeWorkspaceRoot !== undefined);
+    if (next !== workspaceView) {
+      useWorkspaceViewStore.getState().setView(activeThreadKey, next);
+    }
+    return true;
+  });
   const rightPanelTabsRef = useRef<RightPanelTabsHandle>(null);
   const closeActiveRightPanelSurfaceStable = useStableCallback(() => {
     if (rightPanelTabsRef.current?.closeSelectedTabs()) return;
@@ -3165,6 +3174,8 @@ export default function ChatView(props: ChatViewProps) {
         if (!canInterruptRunningThread) return false;
         if (!event.repeat) void onInterruptStable();
       },
+      "workspaceView.next": () => cycleWorkspaceViewStable(1),
+      "workspaceView.previous": () => cycleWorkspaceViewStable(-1),
     },
     fallback: (command) => {
       const scriptId = projectScriptIdFromCommand(command);
@@ -3191,6 +3202,16 @@ export default function ChatView(props: ChatViewProps) {
     toggleRightPanelMaximizedStable,
     closeActiveRightPanelSurfaceStable,
   ]);
+
+  // A focused browser page forwards these as menu actions; the view switch has to run there too.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to desktop menu actions that cycle the workspace views
+  useEffect(() => {
+    if (embedded || backgroundThread) return;
+    return window.desktopBridge?.onMenuAction((action) => {
+      if (action === "workspaceView.next") cycleWorkspaceViewStable(1);
+      else if (action === "workspaceView.previous") cycleWorkspaceViewStable(-1);
+    });
+  }, [embedded, backgroundThread, cycleWorkspaceViewStable]);
 
   usePasteToFocusComposer(embedded || !chatViewActive ? null : activeThreadId, composerRef);
   // A delegated task is a remote thread's subagent.

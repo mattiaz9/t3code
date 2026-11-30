@@ -1,3 +1,4 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { joinPath } from "@t3tools/shared/fileLinks";
 import {
@@ -8,6 +9,7 @@ import {
 } from "@t3tools/shared/path";
 
 import { useRightPanelStore } from "./rightPanelStore";
+import { useWorkspaceViewStore } from "./workspaceViewStore";
 
 interface OpenDiffFilePrimaryActionInput {
   readonly threadRef: ScopedThreadRef | null;
@@ -114,6 +116,12 @@ export function openDiffFilePrimaryAction({
   });
   if (!workspaceFilePath) return;
 
+  if (threadRef && activeCwd) {
+    useWorkspaceViewStore.getState().openCodeFile(scopedThreadKey(threadRef), workspaceFilePath);
+    return;
+  }
+
+  // The code view needs the thread's folder. The sidebar file tab can still show the path.
   if (threadRef) {
     useRightPanelStore.getState().openFile(threadRef, workspaceFilePath);
     return;

@@ -1,9 +1,14 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { openDiffFilePrimaryAction, resolveDiffPathForWorkspace } from "./diffFileActions";
 import { selectThreadRightPanelState, useRightPanelStore } from "./rightPanelStore";
+import {
+  selectCodeViewLocation,
+  selectWorkspaceView,
+  useWorkspaceViewStore,
+} from "./workspaceViewStore";
 
 const THREAD_REF = scopeThreadRef(
   EnvironmentId.make("environment-local"),
@@ -13,6 +18,7 @@ const THREAD_REF = scopeThreadRef(
 describe("openDiffFilePrimaryAction", () => {
   beforeEach(() => {
     useRightPanelStore.setState({ byThreadKey: {}, threadPanelVisibilityByThreadKey: {} });
+    useWorkspaceViewStore.setState({ viewByThreadKey: {}, codeLocationByThreadKey: {} });
   });
 
   it("keeps a literal tilde folder inside the repository when opening in the editor", () => {
@@ -28,7 +34,7 @@ describe("openDiffFilePrimaryAction", () => {
     expect(openInEditor).toHaveBeenCalledExactlyOnceWith("/home/alex/repo/~/notes.txt");
   });
 
-  it("opens repository-relative diff files from a nested project", () => {
+  it("opens repository-relative diff files from a nested project in the code view", () => {
     const openInEditor = vi.fn();
 
     openDiffFilePrimaryAction({
@@ -39,12 +45,40 @@ describe("openDiffFilePrimaryAction", () => {
       openInEditor,
     });
 
+    const threadKey = scopedThreadKey(THREAD_REF);
+    const workspace = useWorkspaceViewStore.getState();
+    expect(selectWorkspaceView(workspace.viewByThreadKey, threadKey)).toBe("code");
+    expect(selectCodeViewLocation(workspace.codeLocationByThreadKey, threadKey)).toEqual({
+      relativePath: "Dockerfile",
+    });
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, THREAD_REF),
+    ).toMatchObject({ isOpen: false });
+    expect(openInEditor).not.toHaveBeenCalled();
+  });
+
+  it("opens in the sidebar when the thread has no workspace folder", () => {
+    const openInEditor = vi.fn();
+
+    openDiffFilePrimaryAction({
+      threadRef: THREAD_REF,
+      filePath: "Dockerfile",
+      activeCwd: undefined,
+      openInEditor,
+    });
+
     expect(
       selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, THREAD_REF),
     ).toMatchObject({
       isOpen: true,
       activeSurfaceId: "file:Dockerfile",
     });
+    expect(
+      selectWorkspaceView(
+        useWorkspaceViewStore.getState().viewByThreadKey,
+        scopedThreadKey(THREAD_REF),
+      ),
+    ).toBe("chat");
     expect(openInEditor).not.toHaveBeenCalled();
   });
 

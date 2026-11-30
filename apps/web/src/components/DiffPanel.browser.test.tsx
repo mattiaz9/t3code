@@ -148,6 +148,11 @@ import DiffPanel from "./DiffPanel";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { useDiffPanelSessionStore, useDiffPanelStore } from "~/diffPanelStore";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
+import {
+  selectCodeViewLocation,
+  selectWorkspaceView,
+  useWorkspaceViewStore,
+} from "~/workspaceViewStore";
 
 const cwd = "/project-worktree";
 const errorMessage = "Could not find a common commit between 'origin/orphan' and HEAD.";
@@ -187,6 +192,7 @@ function setup(failedBaseRef: string | null) {
       draftThreadsByThreadKey: {},
       logicalProjectDraftThreadKeyByLogicalProjectKey: {},
     });
+    useWorkspaceViewStore.setState({ viewByThreadKey: {}, codeLocationByThreadKey: {} });
   };
   reset();
   state.diffFilesCollapsed = false;
@@ -324,55 +330,72 @@ it("opens a repository-relative file from a nested project without a remote", as
     </RegistryContext.Provider>,
   );
   await userEvent.click(screen.getByText(path, { exact: true }));
+  const threadKey = scopedThreadKey(context.threadRef);
+  const workspace = useWorkspaceViewStore.getState();
+  expect(selectWorkspaceView(workspace.viewByThreadKey, threadKey)).toBe("code");
+  expect(selectCodeViewLocation(workspace.codeLocationByThreadKey, threadKey)).toEqual({
+    relativePath: "back\\slash.txt",
+  });
   expect(
     selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, context.threadRef),
-  ).toMatchObject({ activeSurfaceId: "file:back\\slash.txt" });
+  ).toMatchObject({ isOpen: false });
 });
 
-// The file panel reads below the thread's folder; anything else goes to the editor.
+// The code view reads below the thread's folder; anything else goes to the editor.
 it.each([
-  { repository: `${cwd}/api`, surface: "file:api/notes.txt" },
-  { repository: `${cwd}/~`, surface: null },
-  { repository: `${cwd}/api\\..`, surface: null },
-  { repository: `${cwd}/a:repo`, surface: null },
-  { repository: "/elsewhere/api", surface: null },
-])("opens a selected repository's changed file at $repository", async ({ repository, surface }) => {
-  using context = setup(null);
-  const path = "notes.txt";
-  const metadata = preview();
-  const source = {
-    ...metadata.sources[0]!,
-    kind: "working-tree" as const,
-    files: [{ path, previousPath: null, additions: 1, deletions: 0 }],
-  };
-  state.previews.set(null, Atom.make(AsyncResult.success({ ...metadata, sources: [source] })));
-  const threadFolderStatus = AsyncResult.getOrThrow(context.registry.get(state.status));
-  state.status = Atom.make(AsyncResult.success({ ...threadFolderStatus, isRepo: false }));
-  state.project = { ...state.project, trackedFolders: [{}] };
-  state.taskFolder = Atom.make(
-    AsyncResult.success({
-      taskFolder: {
-        root: cwd,
-        repositories: [{ repositoryPath: repository, name: "api", worktreePath: repository }],
-      },
-    }),
-  );
-  useDiffPanelStore.getState().selectGitScope(context.threadRef, "unstaged");
-  await using screen = await render(
-    <RegistryContext.Provider value={context.registry}>
-      <div style={{ height: 600, display: "flex", flexDirection: "column" }}>
-        <DiffPanel composerDraftTarget={context.threadRef} workspaceMutationId={null} visible />
-      </div>
-    </RegistryContext.Provider>,
-  );
-  await userEvent.click(screen.getByText(path, { exact: true }));
-  const { activeSurfaceId } = selectThreadRightPanelState(
-    useRightPanelStore.getState().byThreadKey,
-    context.threadRef,
-  );
-  expect(activeSurfaceId?.startsWith("file:") ? activeSurfaceId : null).toBe(surface);
-  expect(state.editorOpens).toEqual(surface === null ? [`${repository}/${path}`] : []);
-});
+  { repository: `${cwd}/api`, codePath: "api/notes.txt" },
+  { repository: `${cwd}/~`, codePath: null },
+  { repository: `${cwd}/api\\..`, codePath: null },
+  { repository: `${cwd}/a:repo`, codePath: null },
+  { repository: "/elsewhere/api", codePath: null },
+])(
+  "opens a selected repository's changed file at $repository",
+  async ({ repository, codePath }) => {
+    using context = setup(null);
+    const path = "notes.txt";
+    const metadata = preview();
+    const source = {
+      ...metadata.sources[0]!,
+      kind: "working-tree" as const,
+      files: [{ path, previousPath: null, additions: 1, deletions: 0 }],
+    };
+    state.previews.set(null, Atom.make(AsyncResult.success({ ...metadata, sources: [source] })));
+    const threadFolderStatus = AsyncResult.getOrThrow(context.registry.get(state.status));
+    state.status = Atom.make(AsyncResult.success({ ...threadFolderStatus, isRepo: false }));
+    state.project = { ...state.project, trackedFolders: [{}] };
+    state.taskFolder = Atom.make(
+      AsyncResult.success({
+        taskFolder: {
+          root: cwd,
+          repositories: [{ repositoryPath: repository, name: "api", worktreePath: repository }],
+        },
+      }),
+    );
+    useDiffPanelStore.getState().selectGitScope(context.threadRef, "unstaged");
+    await using screen = await render(
+      <RegistryContext.Provider value={context.registry}>
+        <div style={{ height: 600, display: "flex", flexDirection: "column" }}>
+          <DiffPanel composerDraftTarget={context.threadRef} workspaceMutationId={null} visible />
+        </div>
+      </RegistryContext.Provider>,
+    );
+    await userEvent.click(screen.getByText(path, { exact: true }));
+    const threadKey = scopedThreadKey(context.threadRef);
+    const workspace = useWorkspaceViewStore.getState();
+    expect(selectWorkspaceView(workspace.viewByThreadKey, threadKey)).toBe(
+      codePath === null ? "chat" : "code",
+    );
+    expect(selectCodeViewLocation(workspace.codeLocationByThreadKey, threadKey).relativePath).toBe(
+      codePath,
+    );
+    const { activeSurfaceId } = selectThreadRightPanelState(
+      useRightPanelStore.getState().byThreadKey,
+      context.threadRef,
+    );
+    expect(activeSurfaceId?.startsWith("file:") ? activeSurfaceId : null).toBe(null);
+    expect(state.editorOpens).toEqual(codePath === null ? [`${repository}/${path}`] : []);
+  },
+);
 
 // A repository the picker selects in a plain task folder has a status of its own.
 it.each([
@@ -752,11 +775,17 @@ it("opens a tool call diff expanded and uses the path its agent recorded", async
     .element(screen.getByRole("button", { name: "Collapse src/a.ts", exact: true }))
     .toHaveAttribute("aria-expanded", "true");
   await userEvent.click(screen.getByText("src/a.ts", { exact: true }));
-  await vi.waitFor(() =>
+  await vi.waitFor(() => {
+    const threadKey = scopedThreadKey(context.threadRef);
+    const workspace = useWorkspaceViewStore.getState();
+    expect(selectWorkspaceView(workspace.viewByThreadKey, threadKey)).toBe("code");
+    expect(selectCodeViewLocation(workspace.codeLocationByThreadKey, threadKey)).toEqual({
+      relativePath: "src/a.ts",
+    });
     expect(
       selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, context.threadRef),
-    ).toMatchObject({ activeSurfaceId: "file:src/a.ts" }),
-  );
+    ).toMatchObject({ isOpen: false });
+  });
 });
 
 it("filters base-ref dropdown rows against the search query", async () => {

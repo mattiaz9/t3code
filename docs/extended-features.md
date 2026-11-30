@@ -28,14 +28,24 @@ as it was, because their open state is never changed, only ignored.
 The selected view and the Code view's open file are per thread and in memory only, so a reload
 returns to Chat. Embedded side-chat panes always render as Chat.
 
-**Go to file** (`Cmd/Ctrl+P`) opens the chosen file in the Code view and switches to it. The Code
+**Go to file** (`Cmd/Ctrl+P`) opens the chosen file in the Code view and switches to it. Clicking a
+file name in the diff panel does the same, for a file inside the thread's folder. A file outside
+that folder still opens in the editor, and a thread with no workspace folder still opens the file
+in the sidebar. The Code
 view's file tree sits on the left of the file. Opening a file leaves that tree open, at its own
 width, with its own expanded folders. `pinExplorer` keeps it visible beside the file. It does not
 use the right panel's explorer width or hide-explorer setting, and it has no hide control.
 
+`Ctrl+Tab` and `Ctrl+Shift+Tab` (`workspaceView.next` / `workspaceView.previous`) move to the next
+or previous view and wrap. Code is skipped when the thread has no workspace. They also run while
+the Browser view's page has focus, because the desktop preview forwards those chords.
+
 ### Where it lives
 
 - `apps/web/src/workspaceViewStore.ts`: per-thread view and Code view location (zustand).
+- `apps/web/src/diffFileActions.ts`: a diff file name opens in the Code view.
+- `workspaceView.next` / `workspaceView.previous` in `packages/shared/src/keybindings.ts`, handled
+  in `ChatView`. The desktop preview forwards them from `ReopenClosedViewShortcut`.
 - `apps/web/src/components/chat/WorkspaceView.tsx`: `WorkspaceViewTabs` (header control) and
   `WorkspaceViewContent` (mounts the lazy `PreviewPanel` or `FilePreviewPanel`).
 - `apps/web/src/components/ChatView.tsx`: all wiring; search for `chatViewActive` and
@@ -63,6 +73,8 @@ use the right panel's explorer width or hide-explorer setting, and it has no hid
   replaces that command, so `rightPanel.close` returns false unless `chatViewActive`.
   `useRightPanelActions` receives `embedded: embedded || !chatViewActive` only to drop its
   `preview.toggle` bus subscription.
+- `workspaceView.next` and `workspaceView.previous` stay outside that gate. They switch views from
+  Chat, Browser, and Code, including when the desktop preview forwards them.
 - The preview mini player is not rendered outside Chat, so a browser tab is never presented in two
   places at once.
 - The header is a `@container/chat-header`. Tab labels collapse to icons below 40rem of header
@@ -72,8 +84,8 @@ use the right panel's explorer width or hide-explorer setting, and it has no hid
 ### Not covered
 
 - Mobile (`apps/mobile`) has its own navigation and does not have these views.
-- There is no command whose only job is switching views. Go to file (`Cmd/Ctrl+P`) does switch to
-  Code, because that is where the file opens.
+- `Ctrl+Tab` / `Ctrl+Shift+Tab` are the commands that switch views. Go to file (`Cmd/Ctrl+P`) also
+  switches to Code, because that is where the file opens.
 
 ## Desktop updates from this fork
 
@@ -86,6 +98,19 @@ update feed and its updater is disabled; check for `app-update.yml` in the built
 
 When merging, check that `resolveGitHubPublishConfig` in `scripts/build-desktop-artifact.ts`
 still honours `T3CODE_DESKTOP_UPDATE_REPOSITORY` and falls back to `GITHUB_REPOSITORY`.
+
+## Product analytics off in fork builds
+
+Upstream sends product analytics to its own PostHog by default. Building with
+`T3CODE_TELEMETRY_ENABLED=false` bakes "off" into the server bundle as the default. Setting
+`T3CODE_TELEMETRY_ENABLED=true` when the app runs still turns analytics on. `release/build.txt`
+sets the variable. So do the `build_bundle` job in `release-fork.yml` and the CLI
+single-executable step in `release-desktop.yml`, which bundles the server again.
+
+When merging, keep `__T3CODE_BUILD_TELEMETRY_ENABLED__` in `apps/server/vite.config.ts`, the
+`buildTelemetryEnabled` export in `apps/server/src/config.ts`, its use in `enabledByDefault` in
+`apps/server/src/telemetry/AnalyticsService.ts`, and the variable in both workflows. If upstream
+adds another step that bundles the server, set the variable there too.
 
 ## Fork releases (stable and nightly)
 

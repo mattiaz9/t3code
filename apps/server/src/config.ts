@@ -27,6 +27,10 @@ declare const __T3CODE_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
 export const telemetryChannel: ReleaseChannel =
   typeof __T3CODE_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __T3CODE_TELEMETRY_CHANNEL__;
 
+declare const __T3CODE_BUILD_TELEMETRY_ENABLED__: boolean | undefined;
+export const buildTelemetryEnabled =
+  typeof __T3CODE_BUILD_TELEMETRY_ENABLED__ === "undefined" || __T3CODE_BUILD_TELEMETRY_ENABLED__;
+
 export const DEFAULT_PORT = 3773;
 
 export const RuntimeMode = Schema.Literals(["web", "desktop"]);

@@ -68,6 +68,7 @@ import {
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
+  Columns2Icon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -187,6 +188,11 @@ import {
   selectActiveRightPanel,
   useRightPanelStore,
 } from "../rightPanelStore";
+import {
+  nextWorkspaceView,
+  selectWorkspaceView,
+  useWorkspaceViewStore,
+} from "../workspaceViewStore";
 import { getLatestThreadForProject, sortThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -1710,6 +1716,38 @@ function OpenCommandPaletteDialog(props: {
   }
 
   actionItems.push(...currentThreadActionItems);
+
+  if (previewPanelThreadRef) {
+    const threadKey = scopedThreadKey(previewPanelThreadRef);
+    const codeAvailable = Boolean(activeThread?.worktreePath ?? currentProjectCwd);
+    for (const direction of [1, -1] as const) {
+      actionItems.push({
+        kind: "action",
+        value: `action:workspace-view:${direction}`,
+        searchTerms: [
+          "workspace",
+          "view",
+          "tab",
+          "chat",
+          "browser",
+          "code",
+          direction === 1 ? "next" : "previous",
+        ],
+        title: direction === 1 ? gt`Next workspace view` : gt`Previous workspace view`,
+        icon: <Columns2Icon className={ITEM_ICON_CLASS} />,
+        shortcutCommand: direction === 1 ? "workspaceView.next" : "workspaceView.previous",
+        run: async () => {
+          const current = selectWorkspaceView(
+            useWorkspaceViewStore.getState().viewByThreadKey,
+            threadKey,
+          );
+          useWorkspaceViewStore
+            .getState()
+            .setView(threadKey, nextWorkspaceView(current, direction, codeAvailable));
+        },
+      });
+    }
+  }
 
   actionItems.push({
     kind: "action",

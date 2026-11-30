@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
+  nextWorkspaceView,
   selectCodeViewLocation,
   selectWorkspaceView,
   useWorkspaceViewStore,
@@ -10,6 +11,24 @@ beforeEach(() => {
   useWorkspaceViewStore.setState({
     viewByThreadKey: {},
     codeLocationByThreadKey: {},
+  });
+});
+
+describe("nextWorkspaceView", () => {
+  it("cycles the three views and wraps", () => {
+    expect(nextWorkspaceView("chat", 1, true)).toBe("browser");
+    expect(nextWorkspaceView("browser", 1, true)).toBe("code");
+    expect(nextWorkspaceView("code", 1, true)).toBe("chat");
+    expect(nextWorkspaceView("chat", -1, true)).toBe("code");
+    expect(nextWorkspaceView("code", -1, true)).toBe("browser");
+  });
+
+  it("skips code when the thread has no workspace", () => {
+    expect(nextWorkspaceView("chat", 1, false)).toBe("browser");
+    expect(nextWorkspaceView("browser", 1, false)).toBe("chat");
+    expect(nextWorkspaceView("browser", -1, false)).toBe("chat");
+    expect(nextWorkspaceView("code", 1, false)).toBe("chat");
+    expect(nextWorkspaceView("code", -1, false)).toBe("browser");
   });
 });
 
