@@ -19,6 +19,19 @@ function isLibrarySourcePath(fileName: string): boolean {
   return fileName.includes("\0") || LIBRARY_SOURCE.test(fileName);
 }
 
+// A dev server records `http://host/src/File.tsx`. One slash survives path joining, so the
+// workspace folder and the origin get concatenated.
+function devServerPathname(fileName: string): string | null {
+  const normalized = fileName.trim().replace(/^https?:\/(?!\/)/i, (prefix) => `${prefix}/`);
+  if (!/^https?:\/\//i.test(normalized)) return null;
+  try {
+    const pathname = decodeURIComponent(new URL(normalized).pathname);
+    return pathname.length > 0 ? pathname : null;
+  } catch {
+    return null;
+  }
+}
+
 function normalizeSourceFileName(fileName: string): string {
   let value = fileName.trim();
   const query = value.search(/[?#]/);
@@ -32,7 +45,8 @@ function normalizeSourceFileName(fileName: string): string {
     }
   }
   value = value.replace(/^webpack-internal:\/\/\/(?:\.\/)?/, "");
-  value = value.replace(/^webpack:\/\/(?:\.\/)?/, "");
+  value = value.replace(/^webpack:\/\/[^/]*\/(?:\.\/)?/, "");
+  value = value.replace(/^turbopack:\/\/\/\[project\]\//, "");
   value = value.replace(/^\/@fs\//, "/");
   if (/^\/[A-Za-z]:\//.test(value)) value = value.slice(1);
   return value;
@@ -45,11 +59,20 @@ function relativeProjectPath(fileName: string): string | null {
   return normalized.replace(/^\/+/, "");
 }
 
+const FILESYSTEM_ABSOLUTE =
+  /^(?:[A-Za-z]:[\\/]|\/(?:Users|home|private|var|tmp|opt|Volumes|mnt|usr|etc|Applications|System)(?:\/|$))/;
+
 function toWorkspaceRelative(fileName: string, workspaceRoot: string): string | null {
-  const normalized = normalizeSourceFileName(fileName);
+  const served = devServerPathname(fileName);
+  const normalized = normalizeSourceFileName(served ?? fileName);
   if (normalized.length === 0 || isLibrarySourcePath(normalized)) return null;
   const direct = workspaceRelativeFilePath(normalized, workspaceRoot);
   if (direct && direct !== ".") return direct;
+  // `/src/File.tsx` on a dev server is the project path. A filesystem path that missed the
+  // workspace stays closed.
+  if (served && !served.startsWith("/@fs/") && !FILESYSTEM_ABSOLUTE.test(served)) {
+    return relativeProjectPath(served.replace(/^\/+/, ""));
+  }
   return relativeProjectPath(normalized);
 }
 

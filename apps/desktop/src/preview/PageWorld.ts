@@ -1,7 +1,13 @@
 import { getElementContext } from "react-grab/primitives";
 
 import { installPasskeyBridge } from "./PasskeyBridge.ts";
-import { collectElementSources, fiberFromElement } from "./sourceCandidates.ts";
+import {
+  collectElementSources,
+  fiberFromElement,
+  reactDebugStacks,
+  resolveJsxSites,
+} from "./sourceCandidates.ts";
+import { createSourceMapResolver } from "./sourceMaps.ts";
 
 export interface PageWorldHost {
   /** Absent when this guest has no passkey bridge. */
@@ -34,16 +40,30 @@ export function installPageWorld(host: PageWorldHost) {
       };
     },
     sourceCandidates: async (element: Element) => {
+      // The element's own fiber holds its JSX position; React Grab's is its component.
       let fiber = fiberFromElement(element);
       let stack: Awaited<ReturnType<typeof getElementContext>>["stack"] | null = null;
       try {
         const context = await getElementContext(element);
-        fiber = context.fiber ?? fiber;
+        fiber ??= context.fiber;
         stack = context.stack;
       } catch {
         // The element's own fiber is still usable when React Grab cannot read it.
       }
-      return collectElementSources({ element, fiber, stack });
+      const resolve = createSourceMapResolver();
+      const jsxSites = await resolveJsxSites(reactDebugStacks(fiber), resolve);
+      const mappedStack = await Promise.all(
+        (stack ?? []).map(async (frame) => {
+          if (frame.isSymbolicated || !frame.fileName || !frame.lineNumber) return frame;
+          const original = await resolve({
+            fileName: frame.fileName,
+            lineNumber: frame.lineNumber,
+            columnNumber: frame.columnNumber ?? null,
+          });
+          return { ...frame, ...original };
+        }),
+      );
+      return collectElementSources({ element, fiber, jsxSites, stack: mappedStack });
     },
   };
 }

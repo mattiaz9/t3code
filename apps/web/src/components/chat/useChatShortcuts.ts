@@ -143,8 +143,18 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     if (event.defaultPrevented && terminalFocusOwner === null) return;
     const shortcutContext = input.getShortcutContext(event.target);
     const composerVisible = input.composerVisible !== false;
+    const command = resolveChatShortcutCommand(event, keybindings, input.scriptKeybindings, {
+      context: shortcutContext,
+    });
+    const switchesWorkspaceView =
+      command === "workspaceView.chat" ||
+      command === "workspaceView.browser" ||
+      command === "workspaceView.code" ||
+      command === "workspaceView.next" ||
+      command === "workspaceView.previous";
 
     if (
+      !switchesWorkspaceView &&
       composerVisible &&
       !inSideChatPane &&
       !shortcutContext.terminalFocus &&
@@ -157,9 +167,6 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       return;
     }
 
-    const command = resolveChatShortcutCommand(event, keybindings, input.scriptKeybindings, {
-      context: shortcutContext,
-    });
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
     if (isRightPanelShortcutBlockedByContextMenu(command)) return;
     const isBlockedByOpenLayer =

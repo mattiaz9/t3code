@@ -11,12 +11,14 @@ import { CodeXmlIcon, GlobeIcon, MessageSquareIcon } from "lucide-react";
 import { lazy, memo, Suspense } from "react";
 
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
+import { shortcutLabelForCommand } from "../../keybindings";
 import {
   isWorkspaceView,
   selectCodeViewLocation,
   useWorkspaceViewStore,
   type WorkspaceView,
 } from "../../workspaceViewStore";
+import { Kbd } from "../ui/kbd";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 
 const PreviewPanel = lazy(() =>
@@ -27,16 +29,19 @@ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 const VIEW_OPTIONS = [
   {
     view: "chat",
+    command: "workspaceView.chat",
     label: msg({ context: "workspace view" })`Chat`,
     Icon: MessageSquareIcon,
   },
   {
     view: "browser",
+    command: "workspaceView.browser",
     label: msg({ context: "workspace view" })`Browser`,
     Icon: GlobeIcon,
   },
   {
     view: "code",
+    command: "workspaceView.code",
     label: msg({ context: "workspace view" })`Code`,
     Icon: CodeXmlIcon,
   },
@@ -45,6 +50,7 @@ const VIEW_OPTIONS = [
 export const WorkspaceViewTabs = memo(function WorkspaceViewTabs(props: {
   readonly view: WorkspaceView;
   readonly codeAvailable: boolean;
+  readonly keybindings: ResolvedKeybindingsConfig;
   readonly onViewChange: (view: WorkspaceView) => void;
 }) {
   const gt = useGT();
@@ -59,17 +65,25 @@ export const WorkspaceViewTabs = memo(function WorkspaceViewTabs(props: {
         if (isWorkspaceView(view)) props.onViewChange(view);
       }}
     >
-      {VIEW_OPTIONS.map(({ view, label, Icon }) => (
-        <Toggle
-          key={view}
-          value={view}
-          disabled={view === "code" && !props.codeAvailable}
-          data-workspace-view-tab={view}
-        >
-          <Icon aria-hidden className="size-3.5" />
-          <span className="@max-[40rem]/chat-header:sr-only">{m(label)}</span>
-        </Toggle>
-      ))}
+      {VIEW_OPTIONS.map(({ view, command, label, Icon }) => {
+        const shortcut = shortcutLabelForCommand(props.keybindings, command);
+        return (
+          <Toggle
+            key={view}
+            value={view}
+            disabled={view === "code" && !props.codeAvailable}
+            data-workspace-view-tab={view}
+          >
+            <Icon aria-hidden className="size-3.5" />
+            <span className="@max-[40rem]/chat-header:sr-only">{m(label)}</span>
+            {shortcut ? (
+              <span className="@max-[40rem]/chat-header:sr-only">
+                <Kbd>{shortcut}</Kbd>
+              </span>
+            ) : null}
+          </Toggle>
+        );
+      })}
     </ToggleGroup>
   );
 });
@@ -109,6 +123,7 @@ export function WorkspaceViewContent(props: {
             mode="embedded"
             threadRef={props.threadRef}
             configuredUrls={props.configuredPreviewUrls}
+            workspaceRoot={files.workspaceRoot}
             visible
             onSendAnnotation={props.onSendAnnotation}
           />

@@ -39,12 +39,14 @@ width, with its own expanded folders. `pinExplorer` keeps it visible beside the 
 use the right panel's explorer width or hide-explorer setting, and it has no hide control.
 
 `Ctrl+Tab` and `Ctrl+Shift+Tab` (`workspaceView.next` / `workspaceView.previous`) move to the next
-or previous view and wrap. Code is skipped when the thread has no workspace. `Shift+C`, `Shift+B`,
-and `Shift+E` (`workspaceView.chat` / `workspaceView.browser` / `workspaceView.code`) open Chat,
-Browser, and Code directly. They do nothing while a text field or the terminal has focus, and
-Code does nothing when the thread has no workspace. They also run while the Browser view's page
-has focus, because the desktop preview forwards those chords. A text field in the page keeps the
-key.
+or previous view and wrap. Code is skipped when the thread has no workspace. `Option+C`,
+`Option+B`, and `Option+E` (`Alt+C`, `Alt+B`, and `Alt+E` on other keyboards;
+`workspaceView.chat` / `workspaceView.browser` / `workspaceView.code`) open Chat, Browser, and
+Code directly. The header tabs show that chord. They do nothing while a text field or the
+terminal has focus, and Code does nothing when the thread has no workspace. They also run while
+the Browser view's page has focus, because the desktop preview forwards those chords. A text
+field in the page keeps the key. A saved copy of the original `Shift+C` / `Shift+B` / `Shift+E`
+chords is moved to Option once on startup; a chord the user edited stays as they left it.
 
 The Browser view's address bar has a locate button after Annotate. It highlights elements the
 same way Annotate does. Choosing one opens that element's source in the Code view and places the
@@ -61,7 +63,10 @@ records source locations.
   `workspaceView.code` in `packages/shared/src/keybindings.ts`, handled in `ChatView`. The desktop
   preview forwards them from `ReopenClosedViewShortcut`.
 - `apps/desktop/src/preview/SourcePickPreload.ts` and `sourceCandidates.ts`: the locate button.
-  `apps/web/src/previewSourceLocation.ts` picks the workspace file.
+  `apps/web/src/previewSourceLocation.ts` picks the workspace file. On React 19 the exact line
+  comes from each fiber's `_debugStack`, mapped by `sourceMaps.ts`. React Grab's stack points at
+  the start of each component and skips the inline `data:` maps dev servers serve, so it is only
+  a fallback.
 - `apps/web/src/components/chat/WorkspaceView.tsx`: `WorkspaceViewTabs` (header control) and
   `WorkspaceViewContent` (mounts the lazy `PreviewPanel` or `FilePreviewPanel`).
 - `apps/web/src/components/ChatView.tsx`: all wiring; search for `chatViewActive` and
@@ -92,6 +97,9 @@ records source locations.
 - `workspaceView.next` and `workspaceView.previous` stay outside that gate. They switch views from
   Chat, Browser, and Code, including when the desktop preview forwards them. So do
   `workspaceView.chat`, `workspaceView.browser`, and `workspaceView.code`.
+- Locate opens files in the folder `ChatView` already gives the Code view (`workspaceRoot` on
+  `PreviewPanel`). A draft, and a thread whose detail loaded before its shell, are absent from
+  the shell atom; reading only that atom reports that the thread has no folder.
 - The preview mini player is not rendered outside Chat, so a browser tab is never presented in two
   places at once.
 - The header is a `@container/chat-header`. Tab labels collapse to icons below 40rem of header
@@ -101,7 +109,8 @@ records source locations.
 ### Not covered
 
 - Mobile (`apps/mobile`) has its own navigation and does not have these views.
-- `Ctrl+Tab` / `Ctrl+Shift+Tab` cycle views. `Shift+C`, `Shift+B`, and `Shift+E` open one view.
+- `Ctrl+Tab` / `Ctrl+Shift+Tab` cycle views. `Option+C`, `Option+B`, and `Option+E` (`Alt` on
+  other keyboards) open one view.
   Go to file (`Cmd/Ctrl+P`), a diff file name, a chat file link, and the browser's locate button
   also switch to Code, because that is where the file opens.
 

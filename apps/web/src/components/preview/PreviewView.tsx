@@ -132,6 +132,8 @@ interface Props {
   threadRef: ScopedThreadRef;
   tabId?: string | null;
   configuredUrls?: ReadonlyArray<string> | undefined;
+  /** The Code view's folder. The shell atom is empty for a draft and for a thread still loading. */
+  workspaceRoot?: string | undefined;
   visible: boolean;
   onSendAnnotation?: (
     annotation: PreviewAnnotationPayload,
@@ -193,10 +195,26 @@ function focusPreviewPage(runtimeTabId: string) {
   focusPreviewWebview(runtimeTabId);
 }
 
+function locateWorkspaceRoot(
+  threadRef: ScopedThreadRef,
+  workspaceRoot: string | undefined,
+): string | undefined {
+  if (workspaceRoot) return workspaceRoot;
+  const shell = readThreadShell(threadRef);
+  const draft =
+    shell === null ? useComposerDraftStore.getState().getDraftThreadByRef(threadRef) : null;
+  const worktreePath = shell?.worktreePath ?? draft?.worktreePath ?? null;
+  if (worktreePath) return worktreePath;
+  const projectId = shell?.projectId ?? draft?.projectId;
+  if (projectId === undefined) return undefined;
+  return readProject(scopeProjectRef(threadRef.environmentId, projectId))?.workspaceRoot;
+}
+
 export function PreviewView({
   threadRef,
   tabId: requestedTabId,
   configuredUrls,
+  workspaceRoot,
   visible,
   onSendAnnotation,
 }: Props) {
@@ -882,13 +900,8 @@ export function PreviewView({
       focusPreviewWebview(runtimeTabId);
       const result = await bridge.locateElementSource(runtimeTabId);
       if (!result || locateRequest.cancelled) return;
-      const shell = readThreadShell(threadRef);
-      const workspaceRoot =
-        shell?.worktreePath ??
-        (shell
-          ? readProject(scopeProjectRef(shell.environmentId, shell.projectId))?.workspaceRoot
-          : undefined);
-      if (!workspaceRoot) {
+      const folder = locateWorkspaceRoot(threadRef, workspaceRoot);
+      if (!folder) {
         toastManager.add(
           stackedThreadToast({
             type: "error",
@@ -898,7 +911,7 @@ export function PreviewView({
         );
         return;
       }
-      const chosen = chooseWorkspaceSource(result.sources, workspaceRoot);
+      const chosen = chooseWorkspaceSource(result.sources, folder);
       if (!chosen) {
         toastManager.add(
           stackedThreadToast({

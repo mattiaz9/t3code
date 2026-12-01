@@ -36,6 +36,27 @@ describe("isMacPlatform", () => {
   });
 });
 
+describe("matchesKeybindingShortcut", () => {
+  const option = (key: string) => ({ ...shortcut(key), altKey: true });
+
+  it("matches Option+letter on a Mac, including the dead Option+E key", () => {
+    expect(
+      matchesKeybindingShortcut(
+        event("ç", { code: "KeyC", altKey: true }),
+        option("c"),
+        "MacIntel",
+      ),
+    ).toBe(true);
+    expect(
+      matchesKeybindingShortcut(
+        event("Dead", { code: "KeyE", altKey: true }),
+        option("e"),
+        "MacIntel",
+      ),
+    ).toBe(true);
+  });
+});
+
 describe("shortcutKeyFromEvent", () => {
   it("falls back to the physical code when the key is unidentified", () => {
     expect(shortcutKeyFromEvent(event("Unidentified", { code: "Comma" }))).toBe(",");

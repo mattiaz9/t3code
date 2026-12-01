@@ -98,6 +98,32 @@ function isSameKeybindingRule(left: KeybindingRule, right: KeybindingRule): bool
   return keybindingRuleIdentity(left) === keybindingRuleIdentity(right);
 }
 
+const WORKSPACE_VIEW_WHEN = "!editableFocus && !terminalFocus";
+
+// The first version of these chords used Shift, which the composer types before the
+// shortcut runs. Move an untouched saved copy to Option once.
+const REPLACED_DEFAULT_KEYBINDINGS: ReadonlyArray<{
+  readonly id: string;
+  readonly from: KeybindingRule;
+  readonly to: KeybindingRule;
+}> = [
+  {
+    id: "workspaceView.chat:alt+c",
+    from: { key: "shift+c", command: "workspaceView.chat", when: WORKSPACE_VIEW_WHEN },
+    to: { key: "alt+c", command: "workspaceView.chat", when: WORKSPACE_VIEW_WHEN },
+  },
+  {
+    id: "workspaceView.browser:alt+b",
+    from: { key: "shift+b", command: "workspaceView.browser", when: WORKSPACE_VIEW_WHEN },
+    to: { key: "alt+b", command: "workspaceView.browser", when: WORKSPACE_VIEW_WHEN },
+  },
+  {
+    id: "workspaceView.code:alt+e",
+    from: { key: "shift+e", command: "workspaceView.code", when: WORKSPACE_VIEW_WHEN },
+    to: { key: "alt+e", command: "workspaceView.code", when: WORKSPACE_VIEW_WHEN },
+  },
+];
+
 const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
   readonly id: string;
   readonly alongside: KeybindingRule;
@@ -475,19 +501,21 @@ const make = Effect.gen(function* () {
 
   const syncDefaultKeybindingsOnStartup = upsertSemaphore.withPermits(1)(
     Effect.gen(function* () {
-      const appliedMigrationIds = yield* readAppliedMigrationIds;
+      let appliedMigrationIds = yield* readAppliedMigrationIds;
       const pendingLateDefaults = LATE_DEFAULT_KEYBINDINGS.filter(
         (late) => !appliedMigrationIds.has(late.id),
+      );
+      const pendingReplacements = REPLACED_DEFAULT_KEYBINDINGS.filter(
+        (replacement) => !appliedMigrationIds.has(replacement.id),
       );
       const configExists = yield* readConfigExists;
       if (!configExists) {
         yield* writeConfigAtomically(DEFAULT_KEYBINDINGS);
-        if (pendingLateDefaults.length > 0) {
-          yield* recordAppliedMigrations([
-            ...appliedMigrationIds,
-            ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
-          ]);
-        }
+        yield* recordAppliedMigrations([
+          ...appliedMigrationIds,
+          ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
+          ...REPLACED_DEFAULT_KEYBINDINGS.map((replacement) => replacement.id),
+        ]);
         yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);
         return;
       }
@@ -504,7 +532,26 @@ const make = Effect.gen(function* () {
         yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);
         return;
       }
-      const customConfig = runtimeConfig.keybindings;
+      let customConfig = runtimeConfig.keybindings;
+      let replacedDefaults = false;
+      if (pendingReplacements.length > 0) {
+        customConfig = customConfig.map((entry) => {
+          const replacement = pendingReplacements.find((candidate) =>
+            isSameKeybindingRule(entry, candidate.from),
+          );
+          if (!replacement) return entry;
+          const collides = customConfig.some(
+            (other) => other !== entry && hasSameShortcutContext(other, replacement.to),
+          );
+          if (collides) return entry;
+          replacedDefaults = true;
+          return replacement.to;
+        });
+        appliedMigrationIds = new Set([
+          ...appliedMigrationIds,
+          ...pendingReplacements.map((replacement) => replacement.id),
+        ]);
+      }
       const existingCommands = new Set(customConfig.map((entry) => entry.command));
       const missingDefaults: KeybindingRule[] = [];
       const shortcutConflictWarnings: Array<{
@@ -580,11 +627,13 @@ const make = Effect.gen(function* () {
       }
       if (defaultsToAppend.length > 0) {
         yield* writeConfigAtomically([...defaultsToAppend, ...customConfig]);
+      } else if (replacedDefaults) {
+        yield* writeConfigAtomically(customConfig);
       }
       const settledLateDefaults = pendingLateDefaults.filter(
         (late) => !skippedDefaults.includes(late.rule),
       );
-      if (settledLateDefaults.length > 0) {
+      if (pendingReplacements.length > 0 || settledLateDefaults.length > 0) {
         yield* recordAppliedMigrations([
           ...appliedMigrationIds,
           ...settledLateDefaults.map((late) => late.id),

@@ -3831,6 +3831,7 @@ export default function ChatView(props: ChatViewProps) {
                   <WorkspaceViewTabs
                     view={workspaceView}
                     codeAvailable={activeWorkspaceRoot !== undefined}
+                    keybindings={keybindings}
                     onViewChange={setWorkspaceViewStable}
                   />
                 </div>
@@ -3840,7 +3841,7 @@ export default function ChatView(props: ChatViewProps) {
               {...(workspaceViewTabsShown
                 ? {
                     className:
-                      "max-w-[calc(50%-3.5rem)] pr-0 @min-[40rem]/chat-header:max-w-[calc(50%-8.5rem)]",
+                      "max-w-[calc(50%-3.5rem)] pr-0 @min-[40rem]/chat-header:max-w-[calc(50%-12rem)]",
                   }
                 : {})}
               activeThreadEnvironmentId={activeThread.environmentId}

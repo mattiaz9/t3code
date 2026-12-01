@@ -297,6 +297,33 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       }).pipe(Effect.provide(layerKeybindings())),
   );
 
+  it.effect("moves untouched workspace view chords from shift to option once", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const when = "!editableFocus && !terminalFocus";
+      const keybindings = yield* Keybindings.Keybindings;
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "shift+c", command: "workspaceView.chat", when },
+        { key: "shift+b", command: "workspaceView.browser", when },
+        { key: "shift+e", command: "workspaceView.code", when },
+      ]);
+
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const moved = yield* readKeybindingsConfig(keybindingsConfigPath);
+      const keyFor = (command: string) => moved.find((entry) => entry.command === command)?.key;
+      assert.equal(keyFor("workspaceView.chat"), "alt+c");
+      assert.equal(keyFor("workspaceView.browser"), "alt+b");
+      assert.equal(keyFor("workspaceView.code"), "alt+e");
+
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "shift+c", command: "workspaceView.chat", when },
+      ]);
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const kept = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.equal(kept.find((entry) => entry.command === "workspaceView.chat")?.key, "shift+c");
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
   it.effect("adds a late default to an existing command once", () =>
     Effect.gen(function* () {
       const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;

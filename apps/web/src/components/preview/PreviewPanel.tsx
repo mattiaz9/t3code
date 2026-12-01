@@ -17,6 +17,7 @@ interface Props {
   threadRef: ScopedThreadRef;
   tabId?: string | null;
   configuredUrls?: ReadonlyArray<string> | undefined;
+  workspaceRoot?: string | undefined;
   visible: boolean;
   onSendAnnotation?: (
     annotation: PreviewAnnotationPayload,
@@ -29,6 +30,7 @@ export function PreviewPanel({
   threadRef,
   tabId,
   configuredUrls,
+  workspaceRoot,
   visible,
   onSendAnnotation,
 }: Props) {
@@ -55,6 +57,7 @@ export function PreviewPanel({
         threadRef={threadRef}
         {...(tabId !== undefined ? { tabId } : {})}
         configuredUrls={configuredUrls}
+        workspaceRoot={workspaceRoot}
         visible={visible}
         {...(onSendAnnotation ? { onSendAnnotation } : {})}
       />

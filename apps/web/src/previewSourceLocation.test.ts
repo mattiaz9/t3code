@@ -45,6 +45,43 @@ describe("chooseWorkspaceSource", () => {
     ).toEqual({ relativePath: "src/App.tsx", line: 3, column: 1 });
   });
 
+  it("drops a dev server origin and keeps the project path", () => {
+    expect(
+      chooseWorkspaceSource(
+        [
+          {
+            fileName: "http://domainbase.localhost/src/components/layout/www-navbar.tsx",
+            lineNumber: 10,
+            columnNumber: 2,
+          },
+        ],
+        ROOT,
+      ),
+    ).toEqual({
+      relativePath: "src/components/layout/www-navbar.tsx",
+      line: 10,
+      column: 2,
+    });
+    expect(
+      chooseWorkspaceSource(
+        [{ fileName: "https://localhost:5173/src/App.tsx?t=1", lineNumber: 4, columnNumber: null }],
+        ROOT,
+      )?.relativePath,
+    ).toBe("src/App.tsx");
+  });
+
+  it("reads Next.js webpack and Turbopack source names", () => {
+    for (const fileName of [
+      "webpack://_N_E/./src/App.tsx",
+      "webpack:///./src/App.tsx",
+      "turbopack:///[project]/src/App.tsx",
+    ]) {
+      expect(
+        chooseWorkspaceSource([{ fileName, lineNumber: 5, columnNumber: 3 }], ROOT)?.relativePath,
+      ).toBe("src/App.tsx");
+    }
+  });
+
   it("returns nothing for a source outside the workspace", () => {
     expect(
       chooseWorkspaceSource(

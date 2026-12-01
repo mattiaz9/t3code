@@ -236,19 +236,19 @@ window.addEventListener("keydown", reportHumanKeyInput, true);
 // listener call preventDefault before the host is told the key went unhandled.
 const reportUnhandledShortcut = (event: KeyboardEvent): void => {
   if (!event.isTrusted || event.repeat || event.isComposing) return;
-  const letter = event.key.toLowerCase();
-  const shiftViewShortcut =
-    event.shiftKey &&
+  const workspaceViewShortcut =
+    event.altKey &&
     !event.metaKey &&
     !event.ctrlKey &&
-    !event.altKey &&
-    (letter === "c" || letter === "b" || letter === "e");
+    !event.shiftKey &&
+    (event.code === "KeyC" || event.code === "KeyB" || event.code === "KeyE");
   const chord = event.metaKey || event.ctrlKey || event.altKey || /^F\d{1,2}$/u.test(event.key);
-  if (!chord && !shiftViewShortcut) return;
-  if (shiftViewShortcut && (isPageTextEditing(event.target) || annotationTextFocused)) return;
+  if (!chord) return;
+  // Option+letter types a glyph on macOS, so match the physical key. A page text field keeps it.
+  if (workspaceViewShortcut && (isPageTextEditing(event.target) || annotationTextFocused)) return;
   setTimeout(() => {
     if (event.defaultPrevented) return;
-    if (shiftViewShortcut && (isPageTextEditing(event.target) || annotationTextFocused)) return;
+    if (workspaceViewShortcut && (isPageTextEditing(event.target) || annotationTextFocused)) return;
     ipcRenderer.send(PAGE_UNHANDLED_SHORTCUT_CHANNEL, {
       key: event.key,
       code: event.code,

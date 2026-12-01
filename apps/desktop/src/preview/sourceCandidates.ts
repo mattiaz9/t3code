@@ -1,8 +1,6 @@
-export interface SourceCandidate {
-  readonly fileName: string;
-  readonly lineNumber: number;
-  readonly columnNumber: number | null;
-}
+import { parseStackPositions, type SourcePosition } from "./sourceMaps.ts";
+
+export type SourceCandidate = SourcePosition;
 
 interface DebugSource {
   readonly fileName?: unknown;
@@ -12,6 +10,7 @@ interface DebugSource {
 
 interface FiberLike {
   readonly _debugSource?: DebugSource | null;
+  readonly _debugStack?: unknown;
   readonly return?: FiberLike | null;
 }
 
@@ -36,6 +35,9 @@ const INSPECTOR_ATTRIBUTES = [
 
 const MAX_FIBER_WALK = 80;
 const MAX_ANCESTORS = 50;
+const MAX_JSX_SITES = 12;
+const FRAMES_PER_DEBUG_STACK = 4;
+const DEPENDENCY_PATH = /[/\\]node_modules[/\\]|[/\\]\.vite[/\\]deps[/\\]/;
 
 function readField(value: unknown, key: string): unknown {
   if (typeof value !== "object" || value === null) return undefined;
@@ -89,6 +91,49 @@ export function reactFiberSources(fiber: FiberLike | null | undefined): SourceCa
     current = current.return ?? null;
   }
   return sources;
+}
+
+/**
+ * React 19 dropped `_debugSource`. Each fiber's `_debugStack` is captured inside the JSX runtime,
+ * so its first frame outside dependencies is the JSX that created it. Closest fiber first.
+ */
+export function reactDebugStacks(fiber: FiberLike | null | undefined): SourcePosition[][] {
+  const stacks: SourcePosition[][] = [];
+  const seen = new Set<FiberLike>();
+  let current = fiber ?? null;
+  for (let depth = 0; current && !seen.has(current) && depth < MAX_FIBER_WALK; depth += 1) {
+    seen.add(current);
+    const stack = readField(current._debugStack, "stack");
+    if (typeof stack === "string") {
+      const frames = parseStackPositions(stack)
+        .filter((frame) => !DEPENDENCY_PATH.test(frame.fileName))
+        .slice(0, FRAMES_PER_DEBUG_STACK);
+      if (frames.length > 0) stacks.push(frames);
+    }
+    current = current.return ?? null;
+  }
+  return stacks;
+}
+
+/**
+ * The original JSX position for each debug stack. A bundled chunk only shows it belongs to a
+ * dependency once mapped, so frames are mapped before they are skipped.
+ */
+export async function resolveJsxSites(
+  stacks: readonly (readonly SourcePosition[])[],
+  resolve: (position: SourcePosition) => Promise<SourcePosition>,
+): Promise<SourceCandidate[]> {
+  const sites: SourceCandidate[] = [];
+  for (const frames of stacks) {
+    if (sites.length >= MAX_JSX_SITES) break;
+    for (const frame of frames) {
+      const original = await resolve(frame);
+      if (DEPENDENCY_PATH.test(original.fileName)) continue;
+      pushUnique(sites, original);
+      break;
+    }
+  }
+  return sites;
 }
 
 export function fiberFromElement(element: object): FiberLike | null {
@@ -149,20 +194,24 @@ function vueSources(element: object): SourceCandidate[] {
 }
 
 /**
- * Closest source first. A host component's `_debugSource` is the JSX line of that element.
+ * Closest source first. A host component's `_debugSource` (React 18) or JSX site (React 19) is the
+ * line of that element. React Grab's component stack points at the start of each component, so it
+ * only follows the exact positions.
  * Library frames stay in the list so the caller can skip them and keep the nearest project file.
  */
 export function collectElementSources(input: {
   readonly element: object & SourceElement;
   readonly fiber: FiberLike | null;
+  readonly jsxSites?: readonly SourceCandidate[];
   readonly stack?: readonly StackLike[] | null;
 }): SourceCandidate[] {
   const sources: SourceCandidate[] = [];
   for (const source of reactFiberSources(input.fiber)) pushUnique(sources, source);
+  for (const source of input.jsxSites ?? []) pushUnique(sources, source);
+  for (const source of inspectorSources(input.element)) pushUnique(sources, source);
   for (const frame of input.stack ?? []) {
     pushUnique(sources, candidate(frame.fileName, frame.lineNumber, frame.columnNumber));
   }
-  for (const source of inspectorSources(input.element)) pushUnique(sources, source);
   for (const source of vueSources(input.element)) pushUnique(sources, source);
   return sources;
 }

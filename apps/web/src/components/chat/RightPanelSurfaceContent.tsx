@@ -99,6 +99,7 @@ export function RightPanelSurfaceContent(props: {
             threadRef={threadRef}
             tabId={surface.resourceId}
             configuredUrls={props.configuredPreviewUrls}
+            workspaceRoot={props.files.workspaceRoot}
             visible={visible}
             onSendAnnotation={props.onSendAnnotation}
           />
