@@ -1,6 +1,7 @@
 import { getElementContext } from "react-grab/primitives";
 
 import { installPasskeyBridge } from "./PasskeyBridge.ts";
+import { collectElementSources, fiberFromElement } from "./sourceCandidates.ts";
 
 export interface PageWorldHost {
   /** Absent when this guest has no passkey bridge. */
@@ -31,6 +32,18 @@ export function installPageWorld(host: PageWorldHost) {
           columnNumber: frame.columnNumber,
         })),
       };
+    },
+    sourceCandidates: async (element: Element) => {
+      let fiber = fiberFromElement(element);
+      let stack: Awaited<ReturnType<typeof getElementContext>>["stack"] | null = null;
+      try {
+        const context = await getElementContext(element);
+        fiber = context.fiber ?? fiber;
+        stack = context.stack;
+      } catch {
+        // The element's own fiber is still usable when React Grab cannot read it.
+      }
+      return collectElementSources({ element, fiber, stack });
     },
   };
 }

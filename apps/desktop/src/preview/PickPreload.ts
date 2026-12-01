@@ -164,6 +164,18 @@ interface AnnotationSession {
 }
 
 let activeSession: AnnotationSession | null = null;
+let annotationTextFocused = false;
+
+const PAGE_TEXT_EDITING =
+  "input, textarea, select, [contenteditable=''], [contenteditable='true'], [contenteditable='plaintext-only'], [role='textbox']";
+
+function isPageTextEditing(target: EventTarget | null): boolean {
+  let element = target instanceof Element ? target : document.activeElement;
+  while (element instanceof Element && element.shadowRoot?.activeElement) {
+    element = element.shadowRoot.activeElement;
+  }
+  return element instanceof Element && element.closest(PAGE_TEXT_EDITING) !== null;
+}
 let annotationTheme: DesktopPreviewAnnotationTheme | null = null;
 
 const applyAnnotationTheme = (
@@ -224,9 +236,19 @@ window.addEventListener("keydown", reportHumanKeyInput, true);
 // listener call preventDefault before the host is told the key went unhandled.
 const reportUnhandledShortcut = (event: KeyboardEvent): void => {
   if (!event.isTrusted || event.repeat || event.isComposing) return;
-  if (!event.metaKey && !event.ctrlKey && !event.altKey && !/^F\d{1,2}$/u.test(event.key)) return;
+  const letter = event.key.toLowerCase();
+  const shiftViewShortcut =
+    event.shiftKey &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    (letter === "c" || letter === "b" || letter === "e");
+  const chord = event.metaKey || event.ctrlKey || event.altKey || /^F\d{1,2}$/u.test(event.key);
+  if (!chord && !shiftViewShortcut) return;
+  if (shiftViewShortcut && (isPageTextEditing(event.target) || annotationTextFocused)) return;
   setTimeout(() => {
     if (event.defaultPrevented) return;
+    if (shiftViewShortcut && (isPageTextEditing(event.target) || annotationTextFocused)) return;
     ipcRenderer.send(PAGE_UNHANDLED_SHORTCUT_CHANNEL, {
       key: event.key,
       code: event.code,
@@ -582,6 +604,14 @@ function startAnnotation(
   host.style.cssText = `position:fixed;inset:0;width:auto;height:auto;margin:0;border:0;padding:0;overflow:visible;background:transparent;color:inherit;z-index:${Z_INDEX_OVERLAY};pointer-events:none`;
   applyAnnotationTheme(host, annotationTheme);
   const shadowRoot = host.attachShadow({ mode: "closed" });
+  const syncAnnotationTextFocus = () => {
+    annotationTextFocused =
+      shadowRoot.activeElement?.matches(
+        "input, textarea, select, [contenteditable='true'], [contenteditable='plaintext-only']",
+      ) === true;
+  };
+  shadowRoot.addEventListener("focusin", syncAnnotationTextFocus);
+  shadowRoot.addEventListener("focusout", syncAnnotationTextFocus);
   // Constructed sheets are exempt from the page's CSP style-src; <style> elements are not.
   const themeSheet = new CSSStyleSheet();
   themeSheet.replaceSync(previewAnnotationStyles);
@@ -1674,6 +1704,7 @@ function startAnnotation(
   };
 
   const teardown = (notifyMain: boolean): void => {
+    annotationTextFocused = false;
     if (finished) return;
     finished = true;
     rootResizeObserver.disconnect();

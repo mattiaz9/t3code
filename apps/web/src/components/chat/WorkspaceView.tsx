@@ -125,8 +125,9 @@ export function WorkspaceViewContent(props: {
             availableEditors={files.availableEditors}
             openInShortcutEnabled
             relativePath={codeLocation.relativePath}
-            revealLine={null}
-            revealRequestId={0}
+            revealLine={codeLocation.revealLine ?? null}
+            revealColumn={codeLocation.revealColumn ?? null}
+            revealRequestId={codeLocation.revealRequestId ?? 0}
             expansionScope="code"
             explorerSide="left"
             pinExplorer

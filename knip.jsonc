@@ -8,6 +8,8 @@
     ".": {
       // Keep vendored reference repositories outside the root project.
       "project": ["*.{js,mjs,cjs,ts,mts,cts}", ".github/**/*.cjs"],
+      // The lint config names this plugin by string.
+      "ignoreDependencies": ["@shadcn/lint"],
       "entry": [
         // CodeRabbit loads its configuration by filename.
         ".coderabbit.config.ts",
@@ -63,6 +65,9 @@
         "scripts/update-test-shard-weights.ts",
         "scripts/verify-background-live.ts",
         "src/provider/testFixtures/*.mjs",
+        // Vitest loads these by path from vite.config.ts.
+        "src/testUtils/gitConfig.setup.ts",
+        "src/testUtils/managedServiceEnv.setup.ts",
         // graphqlgen reads its config.
         "graphql.config.ts",
       ],
@@ -105,7 +110,15 @@
     "apps/web": {
       // Worktree setup (scripts/setup-worktree.ts) runs this directly, and evidence
       // fixtures run under node.
-      "entry": ["src/epubPreviewMain.tsx!", "scripts/warm-dep-cache.ts", "test/fixtures/**/*.mjs"],
+      "entry": [
+        "src/epubPreviewMain.tsx!",
+        "scripts/warm-dep-cache.ts",
+        "test/fixtures/**/*.mjs",
+        // Vitest loads this by path from vite.config.ts.
+        "test/browserSetup.ts",
+      ],
+      // Vite prebundles this package from an optimizeDeps string, not an import.
+      "ignoreDependencies": ["@clerk/clerk-js"],
       // UI component modules are copied and adapted as cohesive sets. Keep their
       // named subcomponents even before they have callers; the file audit still
       // reports an entire component module when nothing imports it.
@@ -135,6 +148,8 @@
         "@expo-google-fonts/dm-sans",
         "@t3tools/mobile-review-diff-native",
         "@t3tools/mobile-terminal-native",
+        // Vitest selects this environment by name.
+        "jsdom",
       ],
     },
     "apps/mobile/modules/t3-highlights": {

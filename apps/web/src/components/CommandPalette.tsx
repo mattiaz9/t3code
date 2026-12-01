@@ -68,10 +68,12 @@ import {
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
+  CodeXmlIcon,
   Columns2Icon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
+  GlobeIcon,
   FolderIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
@@ -1744,6 +1746,43 @@ function OpenCommandPaletteDialog(props: {
           useWorkspaceViewStore
             .getState()
             .setView(threadKey, nextWorkspaceView(current, direction, codeAvailable));
+        },
+      });
+    }
+    const directViews = [
+      {
+        view: "chat" as const,
+        title: gt`Open the chat view`,
+        icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+        shortcutCommand: "workspaceView.chat" as const,
+      },
+      {
+        view: "browser" as const,
+        title: gt`Open the browser view`,
+        icon: <GlobeIcon className={ITEM_ICON_CLASS} />,
+        shortcutCommand: "workspaceView.browser" as const,
+      },
+      ...(codeAvailable
+        ? [
+            {
+              view: "code" as const,
+              title: gt`Open the code view`,
+              icon: <CodeXmlIcon className={ITEM_ICON_CLASS} />,
+              shortcutCommand: "workspaceView.code" as const,
+            },
+          ]
+        : []),
+    ];
+    for (const entry of directViews) {
+      actionItems.push({
+        kind: "action",
+        value: `action:workspace-view:${entry.view}`,
+        searchTerms: ["workspace", "view", "tab", entry.view],
+        title: entry.title,
+        icon: entry.icon,
+        shortcutCommand: entry.shortcutCommand,
+        run: async () => {
+          useWorkspaceViewStore.getState().setView(threadKey, entry.view);
         },
       });
     }

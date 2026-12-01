@@ -29,23 +29,39 @@ The selected view and the Code view's open file are per thread and in memory onl
 returns to Chat. Embedded side-chat panes always render as Chat.
 
 **Go to file** (`Cmd/Ctrl+P`) opens the chosen file in the Code view and switches to it. Clicking a
-file name in the diff panel does the same, for a file inside the thread's folder. A file outside
-that folder still opens in the editor, and a thread with no workspace folder still opens the file
-in the sidebar. The Code
+file name in the diff panel does the same, for a file inside the thread's folder. A file link in
+the chat does too, including its line and column when the link has them. A link in a side chat
+stays in the host's panel, because that pane always renders as Chat. A file outside that
+folder still opens in the editor, and a thread with no workspace folder still opens the file in
+the sidebar. The Code
 view's file tree sits on the left of the file. Opening a file leaves that tree open, at its own
 width, with its own expanded folders. `pinExplorer` keeps it visible beside the file. It does not
 use the right panel's explorer width or hide-explorer setting, and it has no hide control.
 
 `Ctrl+Tab` and `Ctrl+Shift+Tab` (`workspaceView.next` / `workspaceView.previous`) move to the next
-or previous view and wrap. Code is skipped when the thread has no workspace. They also run while
-the Browser view's page has focus, because the desktop preview forwards those chords.
+or previous view and wrap. Code is skipped when the thread has no workspace. `Shift+C`, `Shift+B`,
+and `Shift+E` (`workspaceView.chat` / `workspaceView.browser` / `workspaceView.code`) open Chat,
+Browser, and Code directly. They do nothing while a text field or the terminal has focus, and
+Code does nothing when the thread has no workspace. They also run while the Browser view's page
+has focus, because the desktop preview forwards those chords. A text field in the page keeps the
+key.
+
+The Browser view's address bar has a locate button after Annotate. It highlights elements the
+same way Annotate does. Choosing one opens that element's source in the Code view and places the
+caret on the closest line. A library element opens the component in this workspace that rendered
+it. The button is desktop-only, like Annotate. The page has to be a development build that
+records source locations.
 
 ### Where it lives
 
 - `apps/web/src/workspaceViewStore.ts`: per-thread view and Code view location (zustand).
 - `apps/web/src/diffFileActions.ts`: a diff file name opens in the Code view.
-- `workspaceView.next` / `workspaceView.previous` in `packages/shared/src/keybindings.ts`, handled
-  in `ChatView`. The desktop preview forwards them from `ReopenClosedViewShortcut`.
+- `apps/web/src/chatFileActions.ts`: a chat file link opens in the Code view.
+- `workspaceView.next` / `workspaceView.previous` / `workspaceView.chat` / `workspaceView.browser` /
+  `workspaceView.code` in `packages/shared/src/keybindings.ts`, handled in `ChatView`. The desktop
+  preview forwards them from `ReopenClosedViewShortcut`.
+- `apps/desktop/src/preview/SourcePickPreload.ts` and `sourceCandidates.ts`: the locate button.
+  `apps/web/src/previewSourceLocation.ts` picks the workspace file.
 - `apps/web/src/components/chat/WorkspaceView.tsx`: `WorkspaceViewTabs` (header control) and
   `WorkspaceViewContent` (mounts the lazy `PreviewPanel` or `FilePreviewPanel`).
 - `apps/web/src/components/ChatView.tsx`: all wiring; search for `chatViewActive` and
@@ -74,7 +90,8 @@ the Browser view's page has focus, because the desktop preview forwards those ch
   `useRightPanelActions` receives `embedded: embedded || !chatViewActive` only to drop its
   `preview.toggle` bus subscription.
 - `workspaceView.next` and `workspaceView.previous` stay outside that gate. They switch views from
-  Chat, Browser, and Code, including when the desktop preview forwards them.
+  Chat, Browser, and Code, including when the desktop preview forwards them. So do
+  `workspaceView.chat`, `workspaceView.browser`, and `workspaceView.code`.
 - The preview mini player is not rendered outside Chat, so a browser tab is never presented in two
   places at once.
 - The header is a `@container/chat-header`. Tab labels collapse to icons below 40rem of header
@@ -84,8 +101,9 @@ the Browser view's page has focus, because the desktop preview forwards those ch
 ### Not covered
 
 - Mobile (`apps/mobile`) has its own navigation and does not have these views.
-- `Ctrl+Tab` / `Ctrl+Shift+Tab` are the commands that switch views. Go to file (`Cmd/Ctrl+P`) also
-  switches to Code, because that is where the file opens.
+- `Ctrl+Tab` / `Ctrl+Shift+Tab` cycle views. `Shift+C`, `Shift+B`, and `Shift+E` open one view.
+  Go to file (`Cmd/Ctrl+P`), a diff file name, a chat file link, and the browser's locate button
+  also switch to Code, because that is where the file opens.
 
 ## Desktop updates from this fork
 

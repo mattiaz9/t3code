@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   openPictureInPicture: vi.fn(async (_tabId: string): Promise<void> => undefined),
   closePictureInPicture: vi.fn(async (_tabId: string): Promise<void> => undefined),
   pickElement: vi.fn(),
+  locateElementSource: vi.fn(),
   addPreviewAnnotation: vi.fn(),
   addImage: vi.fn(),
   pictureInPicture: false,
@@ -61,6 +62,7 @@ vi.mock(import("./previewBridge"), async (original) => ({
   previewBridge: {
     navigate: mocks.navigate,
     pickElement: mocks.pickElement,
+    locateElementSource: mocks.locateElementSource,
     captureScreenshot: mocks.captureScreenshot,
     readArtifact: mocks.readArtifact,
     revealArtifact: vi.fn(async () => undefined),
@@ -425,6 +427,9 @@ describe("PreviewView", () => {
       .toHaveValue("http://example.com/");
     await expect.element(page.getByText("No preview yet")).not.toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: "Annotate preview" })).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Locate element in code" }))
+      .toBeVisible();
   });
 
   it("keeps the server navigation while the new desktop tab is still idle", async () => {

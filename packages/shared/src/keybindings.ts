@@ -61,6 +61,9 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "shift+f6", command: "workspace.focusPrevious" },
   { key: "ctrl+tab", command: "workspaceView.next" },
   { key: "ctrl+shift+tab", command: "workspaceView.previous" },
+  { key: "shift+c", command: "workspaceView.chat", when: "!editableFocus && !terminalFocus" },
+  { key: "shift+b", command: "workspaceView.browser", when: "!editableFocus && !terminalFocus" },
+  { key: "shift+e", command: "workspaceView.code", when: "!editableFocus && !terminalFocus" },
   // Some browsers keep plain F6 for their own toolbars; mod+F6 reaches the page in all of them.
   { key: "mod+f6", command: "workspace.focusNext" },
   { key: "mod+shift+f6", command: "workspace.focusPrevious" },

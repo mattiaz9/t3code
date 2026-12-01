@@ -1,7 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import type {
   DesktopPreviewAnnotationVoiceConfig,
@@ -55,7 +55,13 @@ import {
   resolveDiscoveredServerUrl,
   resolveExternalServerUrl,
 } from "~/browser/browserTargetResolver";
-import { useEnvironmentSupportsServerBrowser } from "~/state/entities";
+import {
+  readProject,
+  readThreadShell,
+  useEnvironmentSupportsServerBrowser,
+} from "~/state/entities";
+import { chooseWorkspaceSource } from "~/previewSourceLocation";
+import { useWorkspaceViewStore } from "~/workspaceViewStore";
 import {
   useEnvironment,
   useEnvironmentHttpBaseUrl,
@@ -199,11 +205,13 @@ export function PreviewView({
   const urlInputRef = useRef<HTMLInputElement | null>(null);
   const [find, setFind] = useState<{ tabId: string; requestId: number } | null>(null);
   const [pickActive, setPickActive] = useState(false);
+  const [locateActive, setLocateActive] = useState(false);
   const canSendAnnotation =
     useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope) &&
     Boolean(onSendAnnotation);
   const activeRecordingTabIds = useActiveBrowserRecordingTabIds();
   const pickActiveRef = useRef<{ cancelled: boolean } | null>(null);
+  const locateActiveRef = useRef<{ cancelled: boolean } | null>(null);
   const [annotationVoice, setAnnotationVoice] =
     useState<DesktopPreviewAnnotationVoiceConfig | null>(null);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
@@ -855,6 +863,72 @@ export function PreviewView({
     }).then(finishPick);
   };
 
+  const handleLocateElement = () => {
+    if (!previewBridge?.locateElementSource || !runtimeTabId) return;
+    if (locateActiveRef.current) {
+      locateActiveRef.current.cancelled = true;
+      void previewBridge.cancelPickElement(runtimeTabId).catch(() => undefined);
+      return;
+    }
+    if (pickActiveRef.current) {
+      pickActiveRef.current.cancelled = true;
+      void previewBridge.cancelPickElement(runtimeTabId).catch(() => undefined);
+    }
+    const locateRequest = { cancelled: false };
+    locateActiveRef.current = locateRequest;
+    setLocateActive(true);
+    const bridge = previewBridge;
+    void settlePromise(async () => {
+      focusPreviewWebview(runtimeTabId);
+      const result = await bridge.locateElementSource(runtimeTabId);
+      if (!result || locateRequest.cancelled) return;
+      const shell = readThreadShell(threadRef);
+      const workspaceRoot =
+        shell?.worktreePath ??
+        (shell
+          ? readProject(scopeProjectRef(shell.environmentId, shell.projectId))?.workspaceRoot
+          : undefined);
+      if (!workspaceRoot) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Couldn't open this element in the workspace`,
+            description: gt`This thread has no folder to open the source in.`,
+          }),
+        );
+        return;
+      }
+      const chosen = chooseWorkspaceSource(result.sources, workspaceRoot);
+      if (!chosen) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title:
+              result.sources.length === 0
+                ? gt`Couldn't find this element's source`
+                : gt`Couldn't open this element in the workspace`,
+            description:
+              result.sources.length === 0
+                ? gt`The page didn't include a source location for that element.`
+                : gt`Its source is outside this thread's folder.`,
+          }),
+        );
+        return;
+      }
+      useWorkspaceViewStore
+        .getState()
+        .openCodeFile(scopedThreadKey(threadRef), chosen.relativePath, {
+          line: chosen.line,
+          column: chosen.column,
+        });
+    }).then(() => {
+      if (locateActiveRef.current === locateRequest) {
+        locateActiveRef.current = null;
+        setLocateActive(false);
+      }
+    });
+  };
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the preview bridge whether an element pick may send annotations
   useEffect(() => {
     if (!pickActive || !previewBridge || !runtimeTabId) return;
@@ -866,13 +940,21 @@ export function PreviewView({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels an in-progress element pick on the preview bridge when the tab changes or on unmount
   useEffect(() => {
     return () => {
-      if (!pickActiveRef.current) return;
-      pickActiveRef.current.cancelled = true;
-      pickActiveRef.current = null;
-      if (previewBridge && runtimeTabId) {
+      const pick = pickActiveRef.current;
+      const locate = locateActiveRef.current;
+      if (pick) {
+        pick.cancelled = true;
+        pickActiveRef.current = null;
+      }
+      if (locate) {
+        locate.cancelled = true;
+        locateActiveRef.current = null;
+      }
+      if ((pick || locate) && previewBridge && runtimeTabId) {
         void previewBridge.cancelPickElement(runtimeTabId).catch(() => undefined);
       }
       setPickActive(false);
+      setLocateActive(false);
       setAnnotationVoice(null);
     };
   }, [runtimeTabId]);
@@ -1000,6 +1082,18 @@ export function PreviewView({
         pickDisabledReason={
           isUnreachable
             ? gt`Page didn't load. Pick is unavailable until the page renders`
+            : undefined
+        }
+        onLocateElement={
+          previewBridge?.locateElementSource && tabId && !isServerTab
+            ? handleLocateElement
+            : undefined
+        }
+        locateActive={locateActive}
+        locateDisabled={!tabId || isUnreachable}
+        locateDisabledReason={
+          isUnreachable
+            ? gt`Page didn't load. Locating is unavailable until the page renders`
             : undefined
         }
         leadingActions={

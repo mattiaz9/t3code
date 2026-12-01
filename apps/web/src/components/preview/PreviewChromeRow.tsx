@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Camera,
+  Crosshair,
   ExternalLink,
   MousePointerClick,
   PictureInPicture2,
@@ -47,6 +48,10 @@ interface Props {
   pickActive?: boolean | undefined;
   pickDisabled?: boolean | undefined;
   pickDisabledReason?: string | undefined;
+  onLocateElement?: (() => void) | undefined;
+  locateActive?: boolean | undefined;
+  locateDisabled?: boolean | undefined;
+  locateDisabledReason?: string | undefined;
   trailingActions?: ReactNode;
   leadingActions?: ReactNode;
 }
@@ -77,6 +82,10 @@ export function PreviewChromeRow({
   pickActive,
   pickDisabled,
   pickDisabledReason,
+  onLocateElement,
+  locateActive,
+  locateDisabled,
+  locateDisabledReason,
   trailingActions,
   leadingActions,
 }: Props) {
@@ -246,6 +255,30 @@ export function PreviewChromeRow({
             }
           >
             <MousePointerClick className={cn(pickActive && "text-primary")} />
+          </SharedTooltipTrigger>
+        ) : null}
+        {onLocateElement ? (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                variant={locateActive ? "secondary" : "ghost"}
+                size="icon-xs"
+                onClick={onLocateElement}
+                disabled={locateDisabled}
+                aria-label={locateActive ? gt`Cancel locating` : gt`Locate element in code`}
+                aria-pressed={locateActive ? "true" : "false"}
+                type="button"
+              />
+            }
+            label={
+              locateDisabled && locateDisabledReason
+                ? locateDisabledReason
+                : locateActive
+                  ? gt`Cancel locating (Esc)`
+                  : gt`Open the element's source in the code view`
+            }
+          >
+            <Crosshair className={cn(locateActive && "text-primary")} />
           </SharedTooltipTrigger>
         ) : null}
         {onCapture ? (

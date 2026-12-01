@@ -165,6 +165,7 @@ interface FilePreviewPanelProps {
   availableEditors: ReadonlyArray<EditorId>;
   openInShortcutEnabled: boolean;
   revealLine: number | null;
+  revealColumn?: number | null;
   revealRequestId: number;
   onOpenFile: (relativePath: string) => void;
   onNavigateFolder: (relativePath: string, folderTrail: string, keepSource: boolean) => void;
@@ -1303,6 +1304,7 @@ function FilePreviewPanelContent({
   availableEditors,
   openInShortcutEnabled,
   revealLine,
+  revealColumn = null,
   revealRequestId,
   onOpenFile,
   onNavigateFolder,
@@ -1503,6 +1505,29 @@ function FilePreviewPanelContent({
   const isCopied = hasCopied && copiedPath === previewPath;
   const contentFocusRef = useRef<HTMLDivElement>(null);
   const fileEditorRef = useRef<FileEditor | null>(null);
+  const [editorEpoch, setEditorEpoch] = useState(0);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- places the editor caret once the file viewer has mounted the revealed line
+  useEffect(() => {
+    if (revealLine === null || relativePath === null) return;
+    const character = revealColumn != null && revealColumn > 0 ? revealColumn - 1 : 0;
+    const generation = revealRequestId + editorEpoch;
+    let attempts = 0;
+    let frame = 0;
+    const place = () => {
+      if (generation !== revealRequestId + editorEpoch) return;
+      const editor = fileEditorRef.current;
+      const onLine = editor?.getViewState().selections?.at(-1)?.start.line === revealLine - 1;
+      if (editor && !onLine) {
+        editor.focus({ preventScroll: true, lineNumber: revealLine, character });
+      }
+      if ((!editor || !onLine) && attempts < 30) {
+        attempts += 1;
+        frame = requestAnimationFrame(place);
+      }
+    };
+    frame = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(frame);
+  }, [editorEpoch, relativePath, revealColumn, revealLine, revealRequestId]);
   const focusEditorFromContent = () => {
     const editor = fileEditorRef.current;
     if (!editor || document.activeElement !== contentFocusRef.current) return;
@@ -1515,9 +1540,17 @@ function FilePreviewPanelContent({
         : { preventScroll: true, lineNumber: revealLine ?? "first-visible" },
     );
   };
+  const seenEditorRef = useRef<FileEditor | null>(null);
   const handleEditorChange = (editor: FileEditor | null) => {
     fileEditorRef.current = editor;
     focusEditorFromContent();
+    if (!editor) {
+      seenEditorRef.current = null;
+      return;
+    }
+    if (editor === seenEditorRef.current) return;
+    seenEditorRef.current = editor;
+    setEditorEpoch((epoch) => epoch + 1);
   };
   const handleEditorChangeStable = useStableCallback(handleEditorChange);
   const focusEditorOnTreeRowClickOrEnter = (event: {

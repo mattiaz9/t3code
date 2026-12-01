@@ -3,6 +3,7 @@ import {
   DesktopPreviewAnnotationThemeInputSchema,
   DesktopPreviewAnnotationVoiceStateSchema,
   DesktopPreviewPickElementInputSchema,
+  ElementSourcePickResultSchema,
   DesktopPreviewArtifactInputSchema,
   DesktopPreviewConfigInputSchema,
   DesktopPreviewFindInPageInputSchema,
@@ -481,6 +482,16 @@ const pickElement = DesktopIpc.makeIpcMethod({
   }),
 });
 
+const locateElementSource = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.PREVIEW_LOCATE_ELEMENT_SOURCE_CHANNEL,
+  payload: DesktopPreviewTabInputSchema,
+  result: Schema.NullOr(ElementSourcePickResultSchema),
+  handler: Effect.fn("desktop.ipc.preview.locateElementSource")(function* ({ tabId }) {
+    const manager = yield* PreviewManager.PreviewManager;
+    return yield* manager.locateElementSource(tabId);
+  }),
+});
+
 const updateAnnotationVoice = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_ANNOTATION_VOICE_STATE_CHANNEL,
   payload: DesktopPreviewAnnotationVoiceStateSchema,
@@ -590,6 +601,7 @@ export const methods = [
   setAnnotationTheme,
   setAnnotationSendEnabled,
   pickElement,
+  locateElementSource,
   cancelPickElement,
   captureScreenshot,
   revealArtifact,

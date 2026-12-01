@@ -42,4 +42,25 @@ describe("openCodeFile", () => {
       relativePath: "src/app.ts",
     });
   });
+
+  it("remembers a line and column and bumps the request when the same file is opened again", () => {
+    useWorkspaceViewStore
+      .getState()
+      .openCodeFile("env:thread", "src/app.ts", { line: 10, column: 4 });
+    useWorkspaceViewStore
+      .getState()
+      .openCodeFile("env:thread", "src/app.ts", { line: 12, column: 1 });
+
+    expect(
+      selectCodeViewLocation(
+        useWorkspaceViewStore.getState().codeLocationByThreadKey,
+        "env:thread",
+      ),
+    ).toEqual({
+      relativePath: "src/app.ts",
+      revealLine: 12,
+      revealColumn: 1,
+      revealRequestId: 2,
+    });
+  });
 });

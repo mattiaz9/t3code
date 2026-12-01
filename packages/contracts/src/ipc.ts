@@ -1346,6 +1346,26 @@ export const DesktopPreviewPickElementInputSchema = Schema.Struct({
   voice: Schema.optional(DesktopPreviewAnnotationVoiceConfigSchema),
 });
 
+export interface ElementSourceCandidate {
+  fileName: string;
+  lineNumber: number;
+  columnNumber: number | null;
+}
+
+export const ElementSourceCandidateSchema: Schema.Codec<ElementSourceCandidate> = Schema.Struct({
+  fileName: Schema.String.check(Schema.isMaxLength(4096)),
+  lineNumber: Schema.Int.check(Schema.isGreaterThan(0)),
+  columnNumber: Schema.NullOr(Schema.Int.check(Schema.isGreaterThan(0))),
+});
+
+export interface ElementSourcePickResult {
+  sources: ReadonlyArray<ElementSourceCandidate>;
+}
+
+export const ElementSourcePickResultSchema: Schema.Codec<ElementSourcePickResult> = Schema.Struct({
+  sources: Schema.Array(ElementSourceCandidateSchema).check(Schema.isMaxLength(40)),
+});
+
 export interface DesktopPreviewBridge {
   setForwardedShortcuts: (shortcuts: ReadonlyArray<PreviewForwardedShortcut>) => Promise<void>;
   createTab: (tabId: string, defaults?: DesktopPreviewTabDefaults) => Promise<void>;
@@ -1413,6 +1433,8 @@ export interface DesktopPreviewBridge {
     tabId: string,
     voice?: DesktopPreviewAnnotationVoiceConfig,
   ) => Promise<PreviewAnnotationSubmissionResult | null>;
+  /** Resolves with the picked element's source candidates, or null on cancellation. */
+  locateElementSource: (tabId: string) => Promise<ElementSourcePickResult | null>;
   cancelPickElement: (tabId: string) => Promise<void>;
   captureScreenshot: (
     tabId: string,

@@ -21305,5 +21305,21 @@
   "afd1ac35dbc526fd": "Next workspace view",
   "d1a219bb7d8148f1": "Previous workspace view",
   "940f010e4f30e634": "Workspace View: Next",
-  "194f57726b61716f": "Workspace View: Previous"
+  "194f57726b61716f": "Workspace View: Previous",
+  "cba8c3e164aa5fd4": "Open the chat view",
+  "f78156fdddc6411a": "Open the browser view",
+  "63406b7539550963": "Open the code view",
+  "73cb39f33864be37": "Cancel locating",
+  "09539a945e59b5dd": "Locate element in code",
+  "73d311b46492b520": "Cancel locating (Esc)",
+  "197831d310d4ba42": "Open the element's source in the code view",
+  "a6208f9cdc05c700": "Couldn't open this element in the workspace",
+  "215a3166c854fbf8": "This thread has no folder to open the source in.",
+  "d2cc88f7a9c9adf7": "Couldn't find this element's source",
+  "3178ae1a10644c7f": "The page didn't include a source location for that element.",
+  "aef2567b332bdc92": "Its source is outside this thread's folder.",
+  "318ac0116631f117": "Page didn't load. Locating is unavailable until the page renders",
+  "0b86c44c588b1120": "Workspace View: Chat",
+  "d25ddb87f3b88dc9": "Workspace View: Browser",
+  "594e4ad3935b89f5": "Workspace View: Code"
 }

@@ -5,10 +5,12 @@ import {
   DesktopPreviewAnnotationVoiceEventSchema,
   DesktopPreviewRecordingInputSchema,
   DESKTOP_PREVIEW_RECORDING_CAPTURE_TRIGGER,
+  ElementSourcePickResultSchema,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
 } from "@t3tools/contracts";
 import type {
   DesktopPreviewAnnotationTheme,
+  ElementSourcePickResult,
   DesktopPreviewAnnotationVoiceConfig,
   DesktopPreviewAnnotationVoiceState,
   DesktopPreviewColorScheme,
@@ -83,6 +85,8 @@ import {
   ANNOTATION_THEME_CHANNEL,
   CANCEL_PICK_CHANNEL,
   ELEMENT_PICKED_CHANNEL,
+  SOURCE_LOCATED_CHANNEL,
+  START_SOURCE_PICK_CHANNEL,
   HUMAN_INPUT_CHANNEL,
   PAGE_UNHANDLED_SHORTCUT_CHANNEL,
   RECORDING_CURSOR_CHANNEL,
@@ -424,6 +428,7 @@ interface PickSession {
 const decodeAnnotationVoiceEvent = Schema.decodeUnknownOption(
   DesktopPreviewAnnotationVoiceEventSchema,
 );
+const decodeSourcePick = Schema.decodeUnknownOption(ElementSourcePickResultSchema);
 
 interface BrowserControlSession {
   readonly webContentsId: number;
@@ -453,7 +458,18 @@ const PAGE_FIRST_FORWARDED_COMMANDS: ReadonlySet<PreviewForwardedShortcut["comma
   "preview.zoomIn",
   "preview.zoomOut",
   "preview.resetZoom",
+  // The page reports these only when the key was not typed into a text field.
+  "workspaceView.chat",
+  "workspaceView.browser",
+  "workspaceView.code",
 ]);
+
+const switchesWorkspaceView = (command: PreviewForwardedShortcut["command"]): boolean =>
+  command === "workspaceView.next" ||
+  command === "workspaceView.previous" ||
+  command === "workspaceView.chat" ||
+  command === "workspaceView.browser" ||
+  command === "workspaceView.code";
 
 const decodePageShortcutKeys = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -1648,9 +1664,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         // left unhandled, so a focused iframe (e.g. Google Docs' input) keeps its own find or zoom.
         if (PAGE_FIRST_FORWARDED_COMMANDS.has(forwarded.command)) return;
         event.preventDefault();
-        const cyclesWorkspaceView =
-          forwarded.command === "workspaceView.next" ||
-          forwarded.command === "workspaceView.previous";
+        const cyclesWorkspaceView = switchesWorkspaceView(forwarded.command);
         if (!input.isAutoRepeat || cyclesWorkspaceView) {
           if (
             forwarded.command === "workspace.focusNext" ||
@@ -1682,6 +1696,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
       if (Option.isNone(keys)) return;
       const forwarded = findForwardedShortcut(keys.value);
       if (!forwarded || !PAGE_FIRST_FORWARDED_COMMANDS.has(forwarded.command)) return;
+      if (switchesWorkspaceView(forwarded.command)) host.focus();
       host.send(MENU_ACTION_CHANNEL, forwarded.command);
     };
     yield* Scope.addFinalizer(
@@ -2577,6 +2592,99 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         return session.cancel;
       },
     );
+  });
+
+  const locateElementSource = Effect.fn("PreviewManager.locateElementSource")(function* (
+    tabId: string,
+  ) {
+    const wc = yield* requireWebContents(tabId);
+    yield* cancelPickElement(tabId);
+    return yield* Effect.callback<ElementSourcePickResult | null, PreviewManagerError>((resume) => {
+      const session: PickSession = {
+        cancel: Effect.suspend(() => cancelLocateSession()),
+      };
+      let settled = false;
+      const claimSettle = (): boolean => {
+        if (settled) return false;
+        settled = true;
+        return true;
+      };
+      const cleanup = Effect.fn("PreviewManager.cleanupLocateElement")(function* () {
+        yield* attempt({ operation: "locateElement.cleanup", tabId, webContentsId: wc.id }, () => {
+          wc.ipc.removeListener(SOURCE_LOCATED_CHANNEL, onMessage);
+          wc.off("destroyed", onDestroyed);
+          wc.off("did-start-navigation", onNavigated);
+        }).pipe(Effect.ignore);
+        yield* Ref.update(pickSessionsRef, (sessions) =>
+          sessions.get(tabId) === session
+            ? replaceMap(sessions, (copy) => {
+                copy.delete(tabId);
+              })
+            : sessions,
+        );
+      });
+      const finish = (payload: ElementSourcePickResult | null) => {
+        if (!claimSettle()) return;
+        runFork(cleanup().pipe(Effect.andThen(Effect.sync(() => resume(Effect.succeed(payload))))));
+      };
+      const cancelLocateSession = Effect.fn("PreviewManager.cancelLocateSession")(function* () {
+        if (!claimSettle()) return;
+        yield* cleanup();
+        const tabs = yield* SynchronizedRef.get(tabsRef);
+        const activeTab = tabs.get(tabId);
+        if (activeTab?.webContentsId != null) {
+          const activeWc = webContents.fromId(activeTab.webContentsId);
+          if (activeWc && !activeWc.isDestroyed()) {
+            yield* attempt(
+              { operation: "cancelLocateElement", tabId, webContentsId: activeWc.id },
+              () => activeWc.send(CANCEL_PICK_CHANNEL),
+            ).pipe(Effect.ignore);
+          }
+        }
+        resume(Effect.succeed(null));
+      });
+      const onMessage = (_event: Electron.IpcMainEvent, payload: unknown): void => {
+        if (payload === null) {
+          finish(null);
+          return;
+        }
+        const decoded = decodeSourcePick(payload);
+        finish(Option.isSome(decoded) ? decoded.value : { sources: [] });
+      };
+      const onDestroyed = () => finish(null);
+      const onNavigated = (
+        event: Electron.Event<Electron.WebContentsDidStartNavigationEventParams>,
+      ) => {
+        if (event.isMainFrame) finish(null);
+      };
+      const register = Effect.fn("PreviewManager.registerLocateElement")(function* () {
+        const replaced = yield* Ref.modify(pickSessionsRef, (sessions) => [
+          sessions.get(tabId) ?? null,
+          replaceMap(sessions, (copy) => {
+            copy.set(tabId, session);
+          }),
+        ]);
+        if (replaced) yield* replaced.cancel;
+        if (settled) return;
+        yield* attempt({ operation: "locateElement.register", tabId, webContentsId: wc.id }, () => {
+          wc.ipc.on(SOURCE_LOCATED_CHANNEL, onMessage);
+          wc.once("destroyed", onDestroyed);
+          wc.on("did-start-navigation", onNavigated);
+          if (!wc.isFocused()) wc.focus();
+          wc.send(START_SOURCE_PICK_CHANNEL);
+        });
+      });
+      runFork(
+        register().pipe(
+          Effect.catch((error: PreviewManagerError) => {
+            if (!claimSettle()) return Effect.void;
+            resume(Effect.fail(error));
+            return cleanup();
+          }),
+        ),
+      );
+      return session.cancel;
+    });
   });
 
   const reapplyZoom = Effect.fn("PreviewManager.reapplyZoom")(function* () {
@@ -3876,6 +3984,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     openPictureInPicture,
     openDevTools,
     pickElement,
+    locateElementSource,
     readArtifact,
     updateAnnotationVoice,
     prepareWebview,
@@ -4153,6 +4262,9 @@ export class PreviewManager extends Context.Service<
       tabId: string,
       voice?: DesktopPreviewAnnotationVoiceConfig,
     ) => Effect.Effect<PreviewAnnotationSubmissionResult | null, PreviewManagerError>;
+    readonly locateElementSource: (
+      tabId: string,
+    ) => Effect.Effect<ElementSourcePickResult | null, PreviewManagerError>;
     readonly updateAnnotationVoice: (
       state: DesktopPreviewAnnotationVoiceState,
     ) => Effect.Effect<void, PreviewManagerError>;
@@ -4326,6 +4438,7 @@ export const make = Effect.gen(function* PreviewManagerMake() {
     setAnnotationTheme: operations.setAnnotationTheme,
     setAnnotationSendEnabled: operations.setAnnotationSendEnabled,
     pickElement: operations.pickElement,
+    locateElementSource: operations.locateElementSource,
     updateAnnotationVoice: operations.updateAnnotationVoice,
     cancelPickElement: operations.cancelPickElement,
     captureScreenshot: operations.captureScreenshot,

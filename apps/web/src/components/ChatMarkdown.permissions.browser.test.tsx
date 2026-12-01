@@ -11,8 +11,11 @@ import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+
 import { act, render } from "../../test/render";
 import { useRightPanelStore } from "../rightPanelStore";
+import { selectCodeViewLocation, useWorkspaceViewStore } from "../workspaceViewStore";
 
 const state = vi.hoisted(() => ({
   allowed: true,
@@ -228,8 +231,15 @@ it("removes host actions after revocation while keeping file preview and copying
   state.choose.mockResolvedValue("copy-full");
   await screen.openContextMenu();
   await vi.waitFor(() => expect(state.copy).toHaveBeenCalledWith("/work/docs/readme.md"));
+  useWorkspaceViewStore.setState({ viewByThreadKey: {}, codeLocationByThreadKey: {} });
   await act(async () => screen.anchor().click());
-  expect(state.openFile).toHaveBeenCalledWith(threadRef, "docs/readme.md", undefined);
+  const threadKey = scopedThreadKey(threadRef);
+  const workspace = useWorkspaceViewStore.getState();
+  expect(workspace.viewByThreadKey[threadKey]).toBe("code");
+  expect(selectCodeViewLocation(workspace.codeLocationByThreadKey, threadKey)).toMatchObject({
+    relativePath: "docs/readme.md",
+  });
+  expect(state.openFile).not.toHaveBeenCalled();
   expect(state.openEditor).not.toHaveBeenCalled();
 });
 

@@ -23,6 +23,14 @@ export function isWorkspaceView(value: unknown): value is WorkspaceView {
 export interface CodeViewLocation {
   readonly relativePath: string | null;
   readonly folderTrail?: string;
+  readonly revealLine?: number | null;
+  readonly revealColumn?: number | null;
+  readonly revealRequestId?: number;
+}
+
+export interface CodeViewPosition {
+  readonly line?: number | null;
+  readonly column?: number | null;
 }
 
 const ROOT_CODE_VIEW_LOCATION: CodeViewLocation = { relativePath: null };
@@ -31,7 +39,11 @@ interface WorkspaceViewStoreState {
   readonly viewByThreadKey: Readonly<Record<string, WorkspaceView>>;
   readonly codeLocationByThreadKey: Readonly<Record<string, CodeViewLocation>>;
   readonly setView: (threadKey: string, view: WorkspaceView) => void;
-  readonly openCodeFile: (threadKey: string, relativePath: string) => void;
+  readonly openCodeFile: (
+    threadKey: string,
+    relativePath: string,
+    position?: CodeViewPosition,
+  ) => void;
   readonly navigateCodeFolder: (
     threadKey: string,
     relativePath: string,
@@ -48,16 +60,39 @@ export const useWorkspaceViewStore = create<WorkspaceViewStoreState>()((set) => 
         ? state
         : { viewByThreadKey: { ...state.viewByThreadKey, [threadKey]: view } },
     ),
-  openCodeFile: (threadKey, relativePath) =>
-    set((state) => ({
-      ...(state.viewByThreadKey[threadKey] === "code"
-        ? {}
-        : { viewByThreadKey: { ...state.viewByThreadKey, [threadKey]: "code" as const } }),
-      codeLocationByThreadKey: {
-        ...state.codeLocationByThreadKey,
-        [threadKey]: { relativePath },
-      },
-    })),
+  openCodeFile: (threadKey, relativePath, position) =>
+    set((state) => {
+      const line =
+        position?.line != null && Number.isFinite(position.line) && position.line > 0
+          ? Math.trunc(position.line)
+          : null;
+      const column =
+        line !== null &&
+        position?.column != null &&
+        Number.isFinite(position.column) &&
+        position.column > 0
+          ? Math.trunc(position.column)
+          : null;
+      const current = state.codeLocationByThreadKey[threadKey];
+      return {
+        ...(state.viewByThreadKey[threadKey] === "code"
+          ? {}
+          : { viewByThreadKey: { ...state.viewByThreadKey, [threadKey]: "code" as const } }),
+        codeLocationByThreadKey: {
+          ...state.codeLocationByThreadKey,
+          [threadKey]: {
+            relativePath,
+            ...(line === null
+              ? {}
+              : {
+                  revealLine: line,
+                  revealColumn: column,
+                  revealRequestId: (current?.revealRequestId ?? 0) + 1,
+                }),
+          },
+        },
+      };
+    }),
   navigateCodeFolder: (threadKey, relativePath, folderTrail) =>
     set((state) => ({
       codeLocationByThreadKey: {

@@ -3114,6 +3114,12 @@ export default function ChatView(props: ChatViewProps) {
     }
     return true;
   });
+  const openWorkspaceViewStable = useStableCallback((view: WorkspaceView) => {
+    if (embedded || activeThreadKey === null) return false;
+    if (view === "code" && activeWorkspaceRoot === undefined) return false;
+    useWorkspaceViewStore.getState().setView(activeThreadKey, view);
+    return true;
+  });
   const rightPanelTabsRef = useRef<RightPanelTabsHandle>(null);
   const closeActiveRightPanelSurfaceStable = useStableCallback(() => {
     if (rightPanelTabsRef.current?.closeSelectedTabs()) return;
@@ -3176,6 +3182,9 @@ export default function ChatView(props: ChatViewProps) {
       },
       "workspaceView.next": () => cycleWorkspaceViewStable(1),
       "workspaceView.previous": () => cycleWorkspaceViewStable(-1),
+      "workspaceView.chat": () => openWorkspaceViewStable("chat"),
+      "workspaceView.browser": () => openWorkspaceViewStable("browser"),
+      "workspaceView.code": () => openWorkspaceViewStable("code"),
     },
     fallback: (command) => {
       const scriptId = projectScriptIdFromCommand(command);
@@ -3210,8 +3219,11 @@ export default function ChatView(props: ChatViewProps) {
     return window.desktopBridge?.onMenuAction((action) => {
       if (action === "workspaceView.next") cycleWorkspaceViewStable(1);
       else if (action === "workspaceView.previous") cycleWorkspaceViewStable(-1);
+      else if (action === "workspaceView.chat") openWorkspaceViewStable("chat");
+      else if (action === "workspaceView.browser") openWorkspaceViewStable("browser");
+      else if (action === "workspaceView.code") openWorkspaceViewStable("code");
     });
-  }, [embedded, backgroundThread, cycleWorkspaceViewStable]);
+  }, [embedded, backgroundThread, cycleWorkspaceViewStable, openWorkspaceViewStable]);
 
   usePasteToFocusComposer(embedded || !chatViewActive ? null : activeThreadId, composerRef);
   // A delegated task is a remote thread's subagent.
