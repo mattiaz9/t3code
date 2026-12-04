@@ -3,6 +3,7 @@ import type {
   EnvironmentId,
   PreviewAnnotationPayload,
   ProjectId,
+  ProjectScript,
   ResolvedKeybindingsConfig,
   ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -18,6 +19,7 @@ import {
   useWorkspaceViewStore,
   type WorkspaceView,
 } from "../../workspaceViewStore";
+import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { Kbd } from "../ui/kbd";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 
@@ -96,7 +98,7 @@ export function WorkspaceViewContent(props: {
   readonly environmentId: EnvironmentId;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
   readonly keybindings: ResolvedKeybindingsConfig;
-  readonly configuredPreviewUrls: ReadonlyArray<string>;
+  readonly previewScripts: ReadonlyArray<ProjectScript> | undefined;
   readonly workspaceMutationId: string | null;
   readonly onSendAnnotation: (
     annotation: PreviewAnnotationPayload,
@@ -122,7 +124,7 @@ export function WorkspaceViewContent(props: {
           <PreviewPanel
             mode="embedded"
             threadRef={props.threadRef}
-            configuredUrls={props.configuredPreviewUrls}
+            configuredUrls={getConfiguredPreviewUrls(props.previewScripts)}
             workspaceRoot={files.workspaceRoot}
             visible
             onSendAnnotation={props.onSendAnnotation}

@@ -4531,7 +4531,7 @@ export default function ChatView(props: ChatViewProps) {
               environmentId={activeThread.environmentId}
               composerDraftTarget={composerDraftTarget}
               keybindings={keybindings}
-              configuredPreviewUrls={configuredPreviewUrls}
+              previewScripts={activeProject ? activeProjectScripts : undefined}
               workspaceMutationId={workspaceMutationId}
               onSendAnnotation={sendPreviewAnnotationStable}
               files={{
