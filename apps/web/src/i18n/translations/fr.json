@@ -6719,6 +6719,11 @@
   "2d3d7b18b952105e": "Redémarrer la session de l’agent",
   "9f8126ae246984b2": "La session de l’agent va redémarrer",
   "d9bbb9ad8b910a4f": "Votre prochain message redémarre l’agent. Cette conversation est conservée.",
+  "afd1ac35dbc526fd": "Next workspace view",
+  "d1a219bb7d8148f1": "Previous workspace view",
+  "cba8c3e164aa5fd4": "Open the chat view",
+  "f78156fdddc6411a": "Open the browser view",
+  "63406b7539550963": "Open the code view",
   "8253bf01dd74b3f5": "Aller au fichier",
   "a98430e73239726f": "Ajouter un projet",
   "5e80a98bcdfca4b7": "Ouvrir un dossier WSL",
@@ -13316,6 +13321,10 @@
   "555e4395693d7abe": "Annoter l’aperçu",
   "1d7481202d464a63": "Annuler l’annotation (Esc)",
   "98c9f3d1f5e50064": "Annoter des éléments, des zones et des dessins",
+  "73cb39f33864be37": "Cancel locating",
+  "09539a945e59b5dd": "Locate element in code",
+  "73d311b46492b520": "Cancel locating (Esc)",
+  "197831d310d4ba42": "Open the element's source in the code view",
   "aff8be65739d9246": "Arrêter l’enregistrement",
   "19cf537d0519677f": "Prendre une capture d’écran",
   "65e5249652a40535": "Capture d’écran · Shift-clic pour enregistrer",
@@ -13422,7 +13431,13 @@
   "51c6114e19228270": "Impossible de prendre la capture d’écran",
   "b0a1af4e89b4e8f3": "Impossible de capturer l’élément sélectionné",
   "41ac21fdaa637d6d": "L’annotation a été conservée sans la capture d’écran.",
+  "a6208f9cdc05c700": "Couldn't open this element in the workspace",
+  "215a3166c854fbf8": "This thread has no folder to open the source in.",
+  "d2cc88f7a9c9adf7": "Couldn't find this element's source",
+  "3178ae1a10644c7f": "The page didn't include a source location for that element.",
+  "aef2567b332bdc92": "Its source is outside this thread's folder.",
   "9549a160004549ab": "La page ne s’est pas chargée. La sélection est indisponible tant que la page n’est pas affichée",
+  "318ac0116631f117": "Page didn't load. Locating is unavailable until the page renders",
   "770d6036de8dbcb7": "Cet onglet est ouvert dans l’app desktop T3 Code.",
   "f106196e1bc1a00a": "Impossible de détacher l’aperçu",
   "0e3e43dd1a4b9723": "Aperçu flottant du navigateur",
@@ -17325,6 +17340,27 @@
   "f5293dc1049d47c1": "Zone de saisie",
   "356ea4cc1804d63c": "Aperçu et diff",
   "4b286598d9c558e5": "Autre",
+  "940f010e4f30e634": "Workspace View: Next",
+  "194f57726b61716f": "Workspace View: Previous",
+  "0b86c44c588b1120": "Workspace View: Chat",
+  "d25ddb87f3b88dc9": "Workspace View: Browser",
+  "594e4ad3935b89f5": "Workspace View: Code",
+  "17362e8085667426": "S'exécute sur cette machine ; les agents le lancent eux-mêmes.",
+  "03e5beb5c9f04c32": "HTTP non chiffré vers une autre machine ; T3 Code n'y enverra pas de connexion.",
+  "473f599abfbde3ca": "Connecté. Activez Labs → Passerelle MCP pour que les agents l'utilisent.",
+  "541922f7002fad01": "Activez Labs → Passerelle MCP pour vous connecter ici.",
+  "e9527838e38b52d1": "Désactivé dans les paramètres. T3 Code conserve sa connexion.",
+  "3c68f10b11e4853c": "Désactivé dans les paramètres.",
+  "7146ffd6532f52e0": ["Déjà dans T3 Code. Depuis ", ["agents"], "."],
+  "2df577e0378886e8": ["Utilise SSE, que T3 Code ne prend pas en charge. Depuis ", ["agents"], "."],
+  "79f1be4f3baf28e9": ["Depuis ", ["agents"], "."],
+  "11d647aba8edc375": "Ajouter à T3 Code",
+  "3813b5c58b2276b0": "Connecté. Chaque agent y accède via T3 Code.",
+  "b693502ec1a40dde": "Se connecte avec OAuth. Connectez-vous une fois et chaque agent pourra l’utiliser.",
+  "42c76af5160f47ba": "Impossible de le joindre pour vérifier s’il demande une connexion.",
+  "eda816c2b93ad4bc": "Utilise les en-têtes définis ici. Chaque agent le reçoit.",
+  "881e38e7ede78c94": "Aucune connexion requise. Chaque agent le reçoit.",
+  "a50daba49bf3deeb": "Serveurs que vos agents chargent depuis leur propre configuration. Ajoutez-en un à T3 Code et chaque agent le reçoit, avec une seule connexion conservée par T3 Code. La configuration propre de l’agent reste inchangée.",
   "4a8e8711b4bc9801": "Zone de saisie : action inverse (file d’attente ou réorientation)",
   "e576e5296c0e150a": "Zone de saisie : démarrer en arrière-plan",
   "306462f7543ee037": "Zone de saisie : envoyer et démarrer un nouveau fil",
@@ -22864,415 +22900,5 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
-  "4cf9f622f256004d": "Dossier de travail introuvable",
-  "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
-  "a4c53bf5d0a7ed47": "Dossier du projet mis à jour",
-  "89b07083f1587c13": "Espace de travail de la conversation mis à jour",
-  "e7bd97e7e42f893c": "Choisir un dossier de travail",
-  "39db243430e8a76e": "Utiliser ce dossier",
-  "58dcadb35e8e5fce": "Choisissez un dossier sur la machine de la conversation.",
-  "37217296b2d03faf": "Déplacer vers un projet…",
-  "16a8dea865f34121": "Projet de destination",
-  "0ee67c40e79362f8": "Dossier de travail introuvable",
-  "32cfc1bf9dd250a7": "Changer le dossier du projet",
-  "23e7449cfd05fb45": "Choisir un dossier",
-  "9f7c800f44d9f94c": "Continuer sans projet",
-  "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
-  "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
-  "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
-  "6837963e9a802a65": "Dossier actuel",
-  "cf13d3cec58613fb": "Aucun projet",
-  "dbdefddd97dbdbac": "Déplacer le fil",
-  "1d45e88138b4a837": "Mise à jour prête à être téléchargée",
-  "f44a122983fb1952": "Mise à jour prête à être installée",
-  "c8bac68c57d8335f": [
-    "Serveurs vers",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "afd1ac35dbc526fd": "Next workspace view",
-  "d1a219bb7d8148f1": "Previous workspace view",
-  "940f010e4f30e634": "Workspace View: Next",
-  "194f57726b61716f": "Workspace View: Previous",
-  "cba8c3e164aa5fd4": "Open the chat view",
-  "f78156fdddc6411a": "Open the browser view",
-  "63406b7539550963": "Open the code view",
-  "73cb39f33864be37": "Cancel locating",
-  "09539a945e59b5dd": "Locate element in code",
-  "73d311b46492b520": "Cancel locating (Esc)",
-  "197831d310d4ba42": "Open the element's source in the code view",
-  "a6208f9cdc05c700": "Couldn't open this element in the workspace",
-  "215a3166c854fbf8": "This thread has no folder to open the source in.",
-  "d2cc88f7a9c9adf7": "Couldn't find this element's source",
-  "3178ae1a10644c7f": "The page didn't include a source location for that element.",
-  "aef2567b332bdc92": "Its source is outside this thread's folder.",
-  "318ac0116631f117": "Page didn't load. Locating is unavailable until the page renders",
-  "0b86c44c588b1120": "Workspace View: Chat",
-  "d25ddb87f3b88dc9": "Workspace View: Browser",
-  "594e4ad3935b89f5": "Workspace View: Code",
-  "ce02217e83bceb77": "Cette image disque est endommagée.",
-  "e18015e452847023": "L’aperçu prend en charge les images disque contenant un volume HFS+.",
-  "9e9790c111ff47b6": "Cette image disque utilise APFS, qui ne peut pas encore être prévisualisé.",
-  "77d412cf9a4857cc": "Cette image disque est chiffrée.",
-  "08ec49219b8af68b": "Lister cette image disque nécessite plus de 128 Mo de données.",
-  "4759a926847895e6": "Cette image disque contient plus de 100 000 entrées.",
-  "329513aa4f6f5551": "Cette image disque utilise un format de compression impossible à prévisualiser. Les images zlib et ADC sont prises en charge.",
-  "9f09c8b236bb151d": "Ce fichier est stocké compressé et ne peut pas être prévisualisé.",
-  "7782481f5c90d8ae": "Questions en attente de votre réponse",
-  "929542200fbf35bf": "Filtrer",
-  "6ab17ee6d574224b": "Filtrer les exécutions",
-  "d3f471b112c784d1": "Filtrer les questions",
-  "1f234f546c8cb9d5": "Tous les workflows",
-  "1678039af0cea7ea": "Type de question",
-  "a38e1ea592180dcf": "Ordre",
-  "ac0aa5d12ede894b": "Chargement des exécutions de workflows",
-  "3c5913885f50099a": "Aucune exécution ne correspond au filtre.",
-  "42db5ac20ca78625": "Aucune question ne correspond au filtre.",
-  "9df234c85ea4dd13": "Exécutions",
-  "cf89c8609f7d9be1": "Questions",
-  "ddb4eff81475fcdd": "Fermée ailleurs",
-  "6e273cbecdaed47a": [["count"], " en attente de votre réponse"],
-  "eea200a1bede92b3": [["count"], " en attente"],
-  "417e75621733422e": [["count"], " répondues"],
-  "db71c0643c33a4eb": "L'exécution sélectionnée",
-  "1a0156884c000be7": "La question sélectionnée",
-  "e9a2106deb26d981": "Retour à la liste",
-  "f12c220132c148da": "Motif (r). Joint à la réponse que vous choisissez.",
-  "df319c2f329d9589": "L'exécution",
-  "43940245d18474c4": "Ouvrir sur le web",
-  "5b2d286c615193ef": "Élément lié",
-  "3b1102df77761fb7": "Rien ici n'attend votre réponse.",
-  "6abe01667275d0ab": "File d'attente vide.",
-  "98c3e3f0f7430d74": [["count"], " répondues dans cette session. "],
-  "ca238566fb4e2e4a": "Raccourcis clavier",
-  "4af0894e3bf41cce": "Chargement de l'exécution…",
-  "33f61ceb98a7f91d": "Plus anciennes d’abord",
-  "fafb84c35e1cd95d": "Plus récentes d’abord",
-  "7934a79b6cf5cf3e": "Retour à la liste",
-  "5609160185fd6322": [
-    "posée",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "92b3fd4692be3196": "Cette question a été fermée ailleurs ; impossible d'y répondre ici. Appuyez sur J pour passer à la suivante.",
-  "4533c2667c3e567d": [
-    "Répondu : ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". L'exécution continue sans vous."
-  ],
-  "77073122a060f708": [
-    "Envoi de ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "…"
-  ],
-  "04d149d37bd64a45": [
-    "Non répondu : ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Rien n'a changé ; réessayez."
-  ],
-  "0dba2de5d251a13e": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " nécessite un motif. Saisissez-le, puis appuyez sur"
-  ],
-  "6e6338dff630da85": [
-    "Répondre ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ? Appuyez sur"
-  ],
-  "5dcc608130058a91": "Vous pouvez lire cette question, mais pas y répondre ici.",
-  "5a67b54b4d3b5e88": "Choisissez avec un chiffre puis confirmez avec Entrée, ou cliquez sur un choix.",
-  "2c88228dcf68136f": "Cliquez sur un choix, ou appuyez sur Esc et choisissez avec un chiffre.",
-  "a0853e7a9b995cd3": "Retour à la décision",
-  "1513a15edb785f58": "Retour à l'exécution",
-  "a9daa49a2cea608e": "Retour à la question",
-  "b46c8cabe10d10dc": "Ce qu'a fait l'exécution",
-  "6bc7d41e095831d3": "Tout afficher",
-  "fab2b840662befd1": "retour à la décision",
-  "10adc9b6e0f77f91": "retour à l'exécution",
-  "63b70a451c08e1aa": "retour à la liste",
-  "0bfd940ca0057c26": "défiler",
-  "4150fabf1c2ab1e0": "ses commandes",
-  "80c048a9aa342fd6": "déplacer",
-  "ad54b42fb39e5444": "passer d'une commande à l'autre",
-  "88e1a60a5763ae49": "appuyer",
-  "6ae2c21c8ce9a9be": "choisir une option",
-  "ed21071d64e5b294": "confirmer",
-  "de36e8073b449873": "annuler",
-  "de83551dc1d3e27f": "ouvrir l'élément lié",
-  "0f2d3267c005ee86": "motif",
-  "e5f0a740f34abf81": "ouvrir l'exécution",
-  "b64bad46b0393fcc": "lire l'exécution",
-  "8779da9f65deb1b4": "filtrer",
-  "baafd874834e2074": "Aller à la décision",
-  "5b89593fcd070edf": "peut-être bloquée",
-  "1cc2901cea59419c": "Affichage des workflows",
-  "5a91caa9e89d9378": "Définitions",
-  "bf25ea7a59cfa33d": "Vous attendent",
-  "ff20ebd6cbe36638": "Toutes les exécutions",
-  "cfb5a6c51e948b3f": "Ce lien n’indique pas de quelle exécution cela provient.",
-  "c39d3d15fe08b066": "Cette exécution ne le mentionne plus.",
-  "e9afc8b777d5ad22": "Cette exécution n’est pas ici",
-  "145e1f7503ba3b2c": [
-    "Cet environnement n’a aucune exécution avec ce lien.",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Retour aux exécutions"
-    }
-  ],
-  "53df0600313b6fc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " exécution"],
-        "many": [["count"], " exécutions"],
-        "other": [["count"], " exécutions"]
-      }
-    ]
-  ],
-  "032890dd9de2a6a3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " autre attend hors de ce filtre."],
-        "many": [["count"], " autres attendent hors de ce filtre."],
-        "other": [["count"], " autres attendent hors de ce filtre."]
-      }
-    ]
-  ],
-  "4674823505f89562": "Les agents accèdent aux serveurs MCP HTTP via T3 Code, qui s'y connecte et garde la connexion hors de la configuration de l'agent. Les serveurs connectés ailleurs se reconnectent ici. Les fils ouverts basculent au redémarrage de leur agent.",
-  "889c35cc22f62748": "Passerelle MCP",
-  "68cb5aca87d53d1d": "bêta mcp serveur passerelle gateway connexion oauth jeton claude codex connecteur proxy",
-  "f0636125267e255b": ["Impossible de se déconnecter de ", ["server"]],
-  "7f29049c25857579": ["Déconnecté de ", ["server"]],
-  "3945df5ce3096fc9": ["Se déconnecter de ", ["server"]],
-  "d7bf7c4fdd617190": "Vérification de vos serveurs MCP…",
-  "0b5843cf39b250c2": "Impossible de vérifier vos serveurs MCP",
-  "91024f68f8908901": "Aucun serveur MCP",
-  "ce3e67b64d87bb9c": "Déconnexion…",
-  "17362e8085667426": "S'exécute sur cette machine ; les agents le lancent eux-mêmes.",
-  "03e5beb5c9f04c32": "HTTP non chiffré vers une autre machine ; T3 Code n'y enverra pas de connexion.",
-  "473f599abfbde3ca": "Connecté. Activez Labs → Passerelle MCP pour que les agents l'utilisent.",
-  "541922f7002fad01": "Activez Labs → Passerelle MCP pour vous connecter ici.",
-  "6d094f19f872ffda": "Outils",
-  "e9527838e38b52d1": "Désactivé dans les paramètres. T3 Code conserve sa connexion.",
-  "3c68f10b11e4853c": "Désactivé dans les paramètres.",
-  "46d479d1b152442f": [["server"], " enregistré"],
-  "d4a54e392cc7b9aa": [["server"], " ajouté"],
-  "f59c4eab59b5c8dd": "Ajouter un serveur MCP",
-  "d3262164682ff1f5": ["Modifier ", ["server"]],
-  "66436082d2f0231b": ["Ajouter ", ["server"], " à T3 Code"],
-  "8c7e8e15a62e2dea": "Comment T3 Code le joint",
-  "a09e9567c6f08d66": ["T3 Code ne conserve pas ces réglages : ", ["settings"], "."],
-  "be21b2f58d2e4c60": "Nom de l’en-tête",
-  "1894118c5ac15892": "Nom de la variable",
-  "e97d4e7821636f8b": "Enregistré. Saisissez une valeur pour le remplacer.",
-  "3bcdb4aa83c99ebf": "Valeur",
-  "427ae6ae4b00ea39": ["Valeur de l’en-tête ", ["name"]],
-  "9d81377ebcc1ad8c": ["Valeur de ", ["name"]],
-  "305dbd9eab931373": "Retirer l’en-tête",
-  "a8f1086a51ee475d": "Retirer la variable",
-  "6c0859dc1af3b156": "Chaque agent le reçoit de T3 Code. La configuration propre de l’agent reste inchangée.",
-  "c6441dec648218e1": "Chaque agent de cet environnement le reçoit.",
-  "dc634d8a4725cea7": "URL",
-  "4b38d6d240fa28ea": "Arguments, un par ligne",
-  "6447d18e36447191": "En-têtes",
-  "9cdd790f59a62a8e": "Variables d’environnement",
-  "c9ecf66bcd100d79": "Ajouter un en-tête",
-  "51084dc8b78ed141": [
-    "Écrivez ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "${NAME}"
-    },
-    " pour lire une valeur dans les variables de l’environnement au lieu de l’enregistrer ici."
-  ],
-  "27b44316eab62b46": "Ajouter un serveur",
-  "47ad995f980033f7": "T3 Code a déjà un serveur portant ce nom.",
-  "d5ae1220fef464ca": "Utilisez des lettres minuscules, des chiffres, - et _, en commençant par une lettre.",
-  "b8f689eb90bde889": "Saisissez la commande qui démarre le serveur.",
-  "5997d8db800cf069": "Saisissez l’URL du serveur.",
-  "eed34bc76fe74838": "Saisissez une URL http:// ou https://.",
-  "c2ac0eee8da337ef": "Donnez-lui un nom sans espaces.",
-  "25a4a012dd886310": "Ce nom est déjà utilisé plus haut.",
-  "00d8e3b4b0df9b81": "Saisissez une valeur ou retirez-la.",
-  "5528dc2da8d80128": "Secret",
-  "66029954dc3532cb": "Serveurs MCP",
-  "ed16b7112186fcee": "Trouvés dans vos agents",
-  "50c4ca8304c74866": ["Impossible de retirer ", ["server"]],
-  "e63d54d19bfab6c5": [["server"], " retiré"],
-  "4f9386d0bebc066a": ["Plus d’options pour ", ["server"]],
-  "68175de4e6df4d1d": ["Retirer ", ["server"], " ?"],
-  "7146ffd6532f52e0": ["Déjà dans T3 Code. Depuis ", ["agents"], "."],
-  "2df577e0378886e8": ["Utilise SSE, que T3 Code ne prend pas en charge. Depuis ", ["agents"], "."],
-  "79f1be4f3baf28e9": ["Depuis ", ["agents"], "."],
-  "cdbde8a55afbeccc": "Ajoutez-en un ici, ou depuis les serveurs de vos agents ci-dessous.",
-  "b8754f7527d78d38": "Les agents ne le reçoivent plus de T3 Code, et T3 Code s’y déconnecte.",
-  "e1c877654d08f0ac": "Les agents ne le reçoivent plus de T3 Code.",
-  "7d15dc75ec276b91": "Lecture des configurations de vos agents…",
-  "14f96c8b70800339": "Impossible de lire les configurations de vos agents",
-  "afa0931235ed3081": "Aucun serveur MCP trouvé",
-  "4002187b09b9de57": "Ni Claude, ni Codex, ni Grok Build, ni Kiro, ni Antigravity, ni fx n’en nomme dans sa configuration.",
-  "11d647aba8edc375": "Ajouter à T3 Code",
-  "d0a704131bf21945": "outils tools mcp serveur ajouter modifier retirer connexion déconnexion oauth passerelle connecteur jeton révoquer",
-  "152ac21fae301582": "importer mcp serveurs claude codex grok cursor kiro antigravity configuration",
-  "ca1bdac0c5379462": ["Revérifier ", ["server"]],
-  "3813b5c58b2276b0": "Connecté. Chaque agent y accède via T3 Code.",
-  "b693502ec1a40dde": "Se connecte avec OAuth. Connectez-vous une fois et chaque agent pourra l’utiliser.",
-  "42c76af5160f47ba": "Impossible de le joindre pour vérifier s’il demande une connexion.",
-  "eda816c2b93ad4bc": "Utilise les en-têtes définis ici. Chaque agent le reçoit.",
-  "881e38e7ede78c94": "Aucune connexion requise. Chaque agent le reçoit.",
-  "29dd981bf838aad1": "Seulement si le client en a un",
-  "43c1f0f9ff920a00": "ID client",
-  "c684ff9c409fc8c0": "Secret client",
-  "2645be659a9140fb": "Émetteur, s’il n’est pas celui du serveur",
-  "7cdd2d273988c65d": "Point de terminaison des jetons, s’il n’est pas à l’adresse de l’émetteur",
-  "7c9b0b2119661b39": "Saisissez l’ID client que vous avez enregistré.",
-  "b9c4c7d3dfe7987e": "Enregistrement du client",
-  "8bc4b2121710b2ea": "Enregistrement du client",
-  "5f35cdb6701a255d": "Automatique",
-  "503855211a14e0ae": "Manuel",
-  "f119b08bc6441449": "Utilisez un client enregistré auprès du serveur, pour les serveurs comme ceux de Google qui ne laissent pas T3 Code en enregistrer un.",
-  "86e96d05466345ab": "T3 Code enregistre lui-même un client quand le serveur se connecte avec OAuth et le permet.",
-  "ac0e43322ffe0fa7": "Afficher les serveurs de",
-  "a50daba49bf3deeb": "Serveurs que vos agents chargent depuis leur propre configuration. Ajoutez-en un à T3 Code et chaque agent le reçoit, avec une seule connexion conservée par T3 Code. La configuration propre de l’agent reste inchangée.",
-  "3a47c1420ef44a91": "Tous les agents",
-  "40444c5493b45927": "L'agent a besoin de cette connexion pour utiliser le serveur. Vous la terminerez dans votre navigateur.",
-  "f52e87345a345e4a": [["server"], " nécessite une connexion dans T3 Code"],
-  "8c543c73a3b7c3f5": "Retirer un serveur MCP",
-  "97c5edf5963a188d": "Lister les serveurs MCP",
-  "aef5df95b3f3c660": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Serveurs MCP vérifiés ", ["count"], " fois"],
-        "other": ["Serveurs MCP vérifiés ", ["count"], " fois"]
-      }
-    ]
-  ],
-  "51963f5d0bd9ccdf": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Serveurs MCP listés",
-        "declined": "Liste des serveurs MCP refusée",
-        "failed": "Impossible de lister les serveurs MCP",
-        "inProgress": "Liste des serveurs MCP en cours",
-        "other": "Liste des serveurs MCP en cours",
-        "stopped": "Liste des serveurs MCP arrêtée"
-      }
-    ]
-  ],
-  "b4bd920198f2446f": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["", ["count"], " serveur MCP retiré"],
-        "other": ["", ["count"], " serveurs MCP retirés"]
-      }
-    ]
-  ],
-  "eb9a5eca00ab1289": "Configurer un serveur MCP",
-  "e6cda34a73899236": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Serveur MCP configuré",
-        "declined": "Configuration d'un serveur MCP refusée",
-        "failed": "Impossible de configurer un serveur MCP",
-        "inProgress": "Configuration d'un serveur MCP",
-        "other": "Configuration d'un serveur MCP",
-        "stopped": "Configuration d'un serveur MCP arrêtée"
-      }
-    ]
-  ],
-  "e9b9f9db57cc859f": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["", ["count"], " serveur MCP configuré"],
-        "other": ["", ["count"], " serveurs MCP configurés"]
-      }
-    ]
-  ],
-  "5ab61492f25b40ff": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Serveur MCP retiré",
-        "declined": "Retrait d'un serveur MCP refusé",
-        "failed": "Impossible de retirer un serveur MCP",
-        "inProgress": "Retrait d'un serveur MCP",
-        "other": "Retrait d'un serveur MCP",
-        "stopped": "Retrait d'un serveur MCP arrêté"
-      }
-    ]
-  ],
-  "f80b4b6d124f8863": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentative de configuration de ", ["count"], " serveur MCP"],
-        "other": ["Tentative de configuration de ", ["count"], " serveurs MCP"]
-      }
-    ]
-  ],
-  "b9a1b086b2f18ed6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentative de retrait de ", ["count"], " serveur MCP"],
-        "other": ["Tentative de retrait de ", ["count"], " serveurs MCP"]
-      }
-    ]
-  ],
-  "888e374f90f72c5c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentative de vérification des serveurs MCP ", ["count"], " fois"],
-        "other": ["Tentative de vérification des serveurs MCP ", ["count"], " fois"]
-      }
-    ]
-  ],
-  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"]
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
 }
