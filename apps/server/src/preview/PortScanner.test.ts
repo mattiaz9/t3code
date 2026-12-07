@@ -441,8 +441,9 @@ effectIt.effect.each([
         }),
         Layer.succeed(ProcessRunner.ProcessRunner, {
           run: (input) => {
-            lsofSpawns += 1;
+            if (input.command === "lsof") lsofSpawns += 1;
             if (mode === "fd-budget-no-lsof") return processProbeFailure(input);
+            if (input.command !== "lsof") return Effect.succeed(processOutput(""));
             return Effect.succeed(processOutput(`p1234\ncnode\nn*:${LSOF_TEST_PORT}\n`));
           },
         }),
@@ -519,6 +520,58 @@ effectIt.effect("ignores a partial Windows netstat snapshot when one query exits
       { port: 5173, pid: 1234, processName: "node", url: "http://localhost:5173" },
     ]);
     expect(requests).toEqual([]);
+  }).pipe(Effect.provide(layer));
+});
+
+effectIt.effect("reports a portless url from the listening process", () => {
+  expect(PortScanner.portlessServerUrl("https://user:pass@app.localhost")).toBeNull();
+  expect(PortScanner.portlessServerUrl("javascript:alert(1)")).toBeNull();
+  expect(PortScanner.portlessServerUrl("https://myapp.test/docs")).toBe("https://myapp.test/docs");
+  let environReads = 0;
+  const missing = FileSystem.makeNoop({});
+  const layer = layerProbeFailure(
+    (input) => processProbeFailure(input),
+    () => Promise.resolve(new Response("app", { headers: { "content-type": "text/html" } })),
+    FileSystem.layerNoop({
+      readFileString: (path) => {
+        if (path === "/proc/net/tcp") {
+          return Effect.succeed(
+            `${PROC_NET_TCP.split("\n")[0]!}\n` +
+              "   0: 0100007F:0BB8 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 5008 1 0000000000000000 100 0 0 10 0\n" +
+              `${PROC_NET_TCP.split("\n")[1]!}\n`,
+          );
+        }
+        if (path === "/proc/net/tcp6") return Effect.succeed(PROC_NET_TCP6.split("\n")[0]!);
+        if (path === "/proc/4242/comm") return Effect.succeed("node\n");
+        if (path === "/proc/4242/environ") {
+          environReads += 1;
+          return Effect.succeed("PATH=/usr/bin\0PORTLESS_URL=https://fix-ui.myapp.test\0");
+        }
+        return missing.readFileString(path);
+      },
+      readDirectory: (path) => {
+        if (path === "/proc") return Effect.succeed(["4242"]);
+        if (path === "/proc/4242/fd") return Effect.succeed(["3", "4"]);
+        return missing.readDirectory(path);
+      },
+      readLink: (path) => {
+        if (path === "/proc/4242/fd/3") return Effect.succeed("socket:[5001]");
+        if (path === "/proc/4242/fd/4") return Effect.succeed("socket:[5008]");
+        return missing.readLink(path);
+      },
+    }),
+  );
+
+  return Effect.gen(function* () {
+    const scanner = yield* ownedScanner([4242]);
+    const listed = (yield* scanner.scan()).map(({ host, port, url }) => ({ host, port, url }));
+    expect(listed).toEqual([
+      { host: "localhost", port: 3000, url: "http://localhost:3000" },
+      { host: "fix-ui.myapp.test", port: 3000, url: "https://fix-ui.myapp.test/" },
+      { host: "localhost", port: 8765, url: "http://localhost:8765" },
+    ]);
+    expect(yield* scanner.scan()).toMatchObject(listed);
+    expect(environReads).toBe(1);
   }).pipe(Effect.provide(layer));
 });
 

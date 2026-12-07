@@ -8,6 +8,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { CableIcon, ClipboardCopyIcon, ExternalLinkIcon, SquareIcon } from "lucide-react";
 
+import { discoveredServerLabel } from "../discoveredServerAddress";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readLocalApi } from "../localApi";
 import { useThreadDiscoveredPorts } from "../portDiscoveryState";
@@ -138,16 +139,26 @@ export function useCommandPalettePortForwardItem(input: {
   };
 
   const startItems: CommandPaletteActionItem[] = [];
+  const searchTermsByPort = new Map<string, string[]>();
   for (const server of threadServers) {
     const environmentId = threadEnvironmentId;
     if (environmentId === null) break;
     if (findPortForward(forwards, environmentId, server.port)) continue;
+    const value = `port-forward:start:${environmentId}:${server.port}`;
+    const label = discoveredServerLabel(server);
+    const existingTerms = searchTermsByPort.get(value);
+    if (existingTerms) {
+      if (!existingTerms.includes(label)) existingTerms.push(label);
+      continue;
+    }
+    const searchTerms = [String(server.port), label, server.processName ?? "", "forward"];
+    searchTermsByPort.set(value, searchTerms);
     startItems.push({
       kind: "action",
-      value: `port-forward:start:${environmentId}:${server.port}`,
+      value,
       title: gt`Forward localhost:${{ port: server.port }}`,
       description: [labelOf(environmentId), server.processName].filter(Boolean).join(" · "),
-      searchTerms: [String(server.port), server.processName ?? "", "forward"],
+      searchTerms,
       icon: <CableIcon className={ITEM_ICON_CLASS} />,
       run: () => start(environmentId, server.port),
     });

@@ -1,6 +1,7 @@
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { msg, useMessages } from "gt-react";
 
+import { discoveredServerLabel } from "../../discoveredServerAddress";
 import type { MessageResolver } from "../../i18n/messages";
 import { DiscoveryListRow } from "../ui/discovery-list";
 
@@ -21,7 +22,7 @@ export function PreviewLocalServerCard({ threadRef, server, onOpen }: Props) {
       onClick={onOpen}
       icon={<PreviewFaviconIcon threadRef={threadRef} url={server.requestedUrl} />}
       title={subtitle}
-      description={`${server.host}:${server.port}`}
+      description={discoveredServerLabel({ url: server.requestedUrl, port: server.port })}
     />
   );
 }

@@ -33,8 +33,12 @@ file name in the diff panel does the same, for a file inside the thread's folder
 the chat does too, including its line and column when the link has them. A link in a side chat
 stays in the host's panel, because that pane always renders as Chat. A file outside that
 folder still opens in the editor, and a thread with no workspace folder still opens the file in
-the sidebar. The Code
-view's file tree sits on the left of the file. Opening a file leaves that tree open, at its own
+the sidebar.
+
+Clicking a server in the thread details Servers list opens that URL in the Browser view and
+leaves the right panel alone. A modified click still opens the system browser.
+
+The Code view's file tree sits on the left of the file. Opening a file leaves that tree open, at its own
 width, with its own expanded folders. `pinExplorer` keeps it visible beside the file. It does not
 use the right panel's explorer width or hide-explorer setting, and it has no hide control.
 
@@ -69,6 +73,8 @@ records source locations.
   a fallback.
 - `apps/web/src/components/chat/WorkspaceView.tsx`: `WorkspaceViewTabs` (header control) and
   `WorkspaceViewContent` (mounts the lazy `PreviewPanel` or `FilePreviewPanel`).
+- `apps/web/src/components/preview/openDiscoveredPort.ts`: a Servers-list click switches to the
+  Browser view.
 - `apps/web/src/components/ChatView.tsx`: all wiring; search for `chatViewActive` and
   `workspaceView`.
 - `apps/web/src/components/chat/useChatShortcuts.ts`: the `composerVisible` input.
@@ -102,6 +108,8 @@ records source locations.
   the shell atom; reading only that atom reports that the thread has no folder.
 - The preview mini player is not rendered outside Chat, so a browser tab is never presented in two
   places at once.
+- A plain click on a Servers row switches to the Browser view. It does not call `openBrowser`, so
+  the right panel stays as it was.
 - The header is a `@container/chat-header`. Tab labels collapse to icons below 40rem of header
   width, and the breadcrumb's `max-w` uses the same breakpoint.
 - New panel toggles rendered in the header must stay hidden outside Chat.
@@ -221,3 +229,28 @@ upstream's copy and delete this section. The files below are the ones that confl
 - A compaction (`/compress`) or a thread rollback clears the delivered flag so the catalog is
   sent again. A conversation this process has not sent to is assumed already told when
   `nativeThreadHasTurns` (or `runOrdinal > 1`) is set.
+
+## Portless URLs in thread servers
+
+The Servers list keeps every listener as `localhost:<port>`. When a listener's environment has
+`PORTLESS_URL` and that value is an http(s) URL without credentials, one extra row shows that
+name (`myapp.localhost`, a worktree prefix, or a custom TLD). Several sockets often share the
+variable, so the name is not repeated and the ports stay visible. Stop and port forward still
+target the app's listen port, not the proxy port in the name. A remote desktop preview opens
+that listen port. Windows listeners stay `localhost:<port>`. A plain click opens the row in the
+Browser view, the same as any other server.
+
+### Where it lives
+
+- `apps/server/src/preview/PortScanner.ts`: reads `PORTLESS_URL` and adds one named row.
+- `apps/web/src/discoveredServerAddress.ts`: the label, and which URL a click or forward uses.
+- `apps/web/src/components/chat/ThreadServersPanel.tsx`: the Servers row.
+- `apps/web/src/components/preview/openDiscoveredPort.ts`: the click opens the Browser view.
+
+### Invariants to keep when merging
+
+- Listener rows stay `localhost:<port>`. The named row is extra, once per `PORTLESS_URL`.
+- Its `port` is the app's listen port, not the proxy port published in the URL.
+- A configured preview URL for a listen port still wins on that listener row.
+- Reject credentials and non-http values. Do not probe the named URL during discovery.
+- A plain click opens the Browser view and does not open the right panel.

@@ -22,6 +22,11 @@ import {
   resolveExternalServerUrl,
   tunnelsEnvironmentLoopback,
 } from "../../browser/browserTargetResolver";
+import {
+  discoveredServerLabel,
+  serverUrlForPreview,
+  urlForPortForward,
+} from "../../discoveredServerAddress";
 import { readLocalApi } from "../../localApi";
 import { cn, isMacPlatform } from "../../lib/utils";
 import { useThreadDiscoveredPorts } from "../../portDiscoveryState";
@@ -49,7 +54,7 @@ import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 
 const SERVER_PAGE_COUNT = 4;
 
-const serverKey = (server: DiscoveredLocalServer) => `${server.pid}:${server.port}`;
+const serverKey = (server: DiscoveredLocalServer) => `${server.pid}:${server.port}:${server.url}`;
 
 interface ThreadServersPanelProps {
   readonly environmentId: EnvironmentId;
@@ -107,6 +112,10 @@ function ThreadServersList(props: ThreadServersPanelProps) {
 
   const open = async (server: DiscoveredLocalServer, event: MouseEvent<HTMLElement>) => {
     if (event.button > 1) return;
+    const openUrl = serverUrlForPreview(
+      server,
+      locality === "local" || !tunnelsEnvironmentLoopback(environment?.entry.target),
+    );
     // Like links: modified and middle clicks go to the system browser.
     if (event.metaKey || event.ctrlKey || event.button === 1) {
       event.preventDefault();
@@ -115,13 +124,13 @@ function ThreadServersList(props: ThreadServersPanelProps) {
       const forwarding = forwardable && locality !== "local";
       const url = forwarding
         ? await forwardPort(props.environmentId, server.port).then(
-            (forward) => forwardedUrl(forward, server.url),
+            (forward) => forwardedUrl(forward, urlForPortForward(server)),
             (error: unknown) => {
               reportFailure(gt`Could not forward port ${{ port: server.port }}`, error);
               return null;
             },
           )
-        : resolveExternalServerUrl(props.environmentId, server.url);
+        : resolveExternalServerUrl(props.environmentId, openUrl);
       if (url === null) return;
       // Without a forward, a remote environment's localhost would open this machine's instead.
       if (
@@ -143,7 +152,11 @@ function ThreadServersList(props: ThreadServersPanelProps) {
         .catch((error: unknown) => reportFailure(gt`Unable to open in browser`, error));
       return;
     }
-    const result = await openDiscoveredPort({ threadRef, port: server, openPreview });
+    const result = await openDiscoveredPort({
+      threadRef,
+      port: { ...server, url: openUrl },
+      openPreview,
+    });
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       reportFailure(gt`Unable to open preview`, squashAtomCommandFailure(result));
     }
@@ -217,7 +230,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                     )}
                   >
                     <span className="truncate text-sm font-medium leading-4 text-foreground/85">
-                      localhost:{server.port}
+                      {discoveredServerLabel(server)}
                     </span>
                     <span className="truncate text-2xs font-normal leading-4 text-muted-foreground">
                       {[

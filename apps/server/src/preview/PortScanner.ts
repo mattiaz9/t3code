@@ -84,6 +84,9 @@ export class PortDiscovery extends Context.Service<
  */
 export const AGENT_THREAD_ENV = "T3CODE_THREAD_ID";
 
+/** Set by portless on the app it starts. The value is the URL to open, not the listen port. */
+const PORTLESS_URL_ENV = "PORTLESS_URL";
+
 export interface AgentCommandStopWatcher {
   /** The variable the CLI sets on each command it starts, naming that command. */
   readonly variable: string;
@@ -430,15 +433,22 @@ const parsePsEnvironmentThreads = (
   raw: string,
   serverPid: number,
   launcherPid?: number,
-): ReadonlyMap<number, AgentListener | null> => {
+): {
+  readonly threads: ReadonlyMap<number, AgentListener | null>;
+  readonly portlessUrls: ReadonlyMap<number, string | null>;
+} => {
   const threads = new Map<number, AgentListener | null>();
+  const portlessUrls = new Map<number, string | null>();
   for (const line of raw.split("\n")) {
     const match = /^\s*(\d+)\s+(\d+)\s(.*)$/.exec(line);
     if (!match) continue;
-    const value = AGENT_THREAD_ASSIGNMENT.exec(match[3]!)?.[1];
+    const pid = Number(match[1]);
+    const command = match[3]!;
+    portlessUrls.set(pid, portlessUrlInEnvironment(command, /\s+/));
+    const value = AGENT_THREAD_ASSIGNMENT.exec(command)?.[1];
     threads.set(
-      Number(match[1]),
-      value && !DEVTOOLS_PORT_ARGUMENT.test(match[3]!)
+      pid,
+      value && !DEVTOOLS_PORT_ARGUMENT.test(command)
         ? {
             threadId: ThreadId.make(value),
             isAgentCli: isServerSpawnedChild(Number(match[2]), serverPid, launcherPid),
@@ -446,7 +456,27 @@ const parsePsEnvironmentThreads = (
         : null,
     );
   }
-  return threads;
+  return { threads, portlessUrls };
+};
+
+/**
+ * The http(s) URL portless published for this process. Anything else, including credentials, is
+ * ignored so a process environment cannot redirect the servers list off the machine.
+ */
+export const portlessServerUrl = (raw: string | undefined): string | null => {
+  if (raw === undefined) return null;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > PREVIEW_URL_MAX_LENGTH) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (url.username !== "" || url.password !== "") return null;
+    if (url.hostname.length === 0) return null;
+    url.hash = "";
+    return url.href.length <= PREVIEW_URL_MAX_LENGTH ? url.href : null;
+  } catch {
+    return null;
+  }
 };
 
 const parsePsCommandLines = (raw: string): ReadonlyMap<number, string> => {
@@ -473,6 +503,19 @@ const parseEnvironmentVariables = (
   }
   return variables;
 };
+
+const portlessUrlInEnvironment = (raw: string, separator: "\0" | RegExp): string | null =>
+  portlessServerUrl(
+    parseEnvironmentVariables(raw, separator, [PORTLESS_URL_ENV]).get(PORTLESS_URL_ENV),
+  );
+
+const publishedPort = (raw: string): number => {
+  const url = new URL(raw);
+  return url.port.length > 0 ? Number(url.port) : url.protocol === "https:" ? 443 : 80;
+};
+
+const isPublishedPort = (server: DiscoveredLocalServer, namedUrl: string): boolean =>
+  server.port === publishedPort(namedUrl);
 
 /**
  * The agent commands that signaling a group stops, by the variable naming each. A CLI starts a
@@ -598,6 +641,9 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
   // environment, so a pid is read once while it listens. Cleared while no client retains the
   // scanner, since unscanned pids can be reused.
   const agentThreadsRef = yield* Ref.make<ReadonlyMap<number, AgentListener | null>>(new Map());
+  // A listener's PORTLESS_URL, or null when its environment has none. Read once per pid: the
+  // value is fixed at launch. Cleared with the other owner caches when nothing is retaining.
+  const portlessUrlsRef = yield* Ref.make<ReadonlyMap<number, string | null>>(new Map());
   const agentCommandStopWatchers = new Set<AgentCommandStopWatcher>();
   let runningAgents = 0;
   // An agent that exited, or a cache cleared with a marked listener, owes one listener read: the
@@ -611,30 +657,45 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
     const unread = pids.filter((pid) => !cached.has(pid));
     const launcherPid = unread.length === 0 ? undefined : yield* processLauncher.currentPid;
     const readProcListener = Effect.fnUntraced(function* (pid: number) {
-      const threadId = yield* fileSystem.readFileString(`/proc/${pid}/environ`).pipe(
-        Effect.map(parseProcEnvironThread),
-        Effect.orElseSucceed(() => null),
+      const environ = yield* fileSystem.readFileString(`/proc/${pid}/environ`).pipe(
+        Effect.map((raw) => ({
+          threadId: parseProcEnvironThread(raw),
+          portless: portlessUrlInEnvironment(raw, "\0"),
+        })),
+        Effect.orElseSucceed(() => ({ threadId: null, portless: null as string | null })),
       );
-      if (threadId === null) return [pid, null] as const;
+      if (environ.threadId === null) return [pid, null, environ.portless] as const;
       const isDevTools = yield* fileSystem.readFileString(`/proc/${pid}/cmdline`).pipe(
         Effect.map((cmdline) => DEVTOOLS_PORT_ARGUMENT.test(cmdline)),
         Effect.orElseSucceed(() => false),
       );
-      if (isDevTools) return [pid, null] as const;
+      if (isDevTools) return [pid, null, environ.portless] as const;
       const parent = yield* fileSystem.readFileString(`/proc/${pid}/stat`).pipe(
         Effect.map(parseProcStatParent),
         Effect.orElseSucceed(() => null),
       );
       return [
         pid,
-        { threadId, isAgentCli: isServerSpawnedChild(parent, process.pid, launcherPid) },
+        {
+          threadId: environ.threadId,
+          isAgentCli: isServerSpawnedChild(parent, process.pid, launcherPid),
+        },
+        environ.portless,
       ] as const;
     });
-    const read: ReadonlyMap<number, AgentListener | null> =
+    const read =
       unread.length === 0
-        ? new Map()
+        ? {
+            threads: new Map<number, AgentListener | null>(),
+            portlessUrls: new Map<number, string | null>(),
+          }
         : hostPlatform === "linux"
-          ? new Map(yield* Effect.forEach(unread, readProcListener, { concurrency: 16 }))
+          ? yield* Effect.forEach(unread, readProcListener, { concurrency: 16 }).pipe(
+              Effect.map((rows) => ({
+                threads: new Map(rows.map(([pid, listener]) => [pid, listener] as const)),
+                portlessUrls: new Map(rows.map(([pid, , portless]) => [pid, portless] as const)),
+              })),
+            )
           : yield* processRunner
               .run({
                 command: "ps",
@@ -648,12 +709,18 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
                 ),
                 Effect.orElseSucceed(() => {
                   agentScanPending = true;
-                  return new Map();
+                  return {
+                    threads: new Map<number, AgentListener | null>(),
+                    portlessUrls: new Map<number, string | null>(),
+                  };
                 }),
               );
+    if (read.portlessUrls.size > 0) {
+      yield* Ref.update(portlessUrlsRef, (urls) => new Map([...urls, ...read.portlessUrls]));
+    }
     const next = new Map<number, AgentListener | null>();
     for (const pid of pids) {
-      const listener = cached.has(pid) ? cached.get(pid) : read.get(pid);
+      const listener = cached.has(pid) ? cached.get(pid) : read.threads.get(pid);
       if (listener !== undefined) next.set(pid, listener);
     }
     yield* Ref.set(agentThreadsRef, next);
@@ -948,6 +1015,58 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
     return terminalOwners;
   };
 
+  // Listeners stay `localhost:<port>`. A portless name is one extra row: several sockets often
+  // inherit the same PORTLESS_URL, and replacing each of them hid the ports and repeated the name.
+  const withPortlessUrls = Effect.fnUntraced(function* (
+    servers: ReadonlyArray<DiscoveredLocalServer>,
+  ) {
+    if (hostPlatform === "win32") return servers;
+    const cached = yield* Ref.get(portlessUrlsRef);
+    const unread = [
+      ...new Set(
+        servers.flatMap((server) =>
+          server.pid !== null && isOwned(server) && !cached.has(server.pid) ? [server.pid] : [],
+        ),
+      ),
+    ];
+    const read =
+      unread.length === 0
+        ? new Map<number, string | null>()
+        : yield* readEnvironmentVariables(unread, [PORTLESS_URL_ENV]).pipe(
+            Effect.map((variables) => {
+              const urls = new Map<number, string | null>();
+              for (const pid of unread) {
+                const values = variables.get(pid);
+                if (values === undefined) continue;
+                urls.set(pid, portlessServerUrl(values.get(PORTLESS_URL_ENV)));
+              }
+              return urls;
+            }),
+          );
+    const live = new Set(servers.flatMap((server) => (server.pid === null ? [] : [server.pid])));
+    const urls = new Map([...cached, ...read].filter(([pid]) => live.has(pid)));
+    yield* Ref.set(portlessUrlsRef, urls);
+    const namedByUrl = new Map<string, DiscoveredLocalServer>();
+    for (const server of servers) {
+      if (server.pid === null || !isOwned(server)) continue;
+      const named = urls.get(server.pid);
+      if (named === undefined || named === null) continue;
+      const current = namedByUrl.get(named);
+      // The URL's own port is the proxy. Stop and forward should hit the app's listen port.
+      if (
+        current === undefined ||
+        (isPublishedPort(current, named) && !isPublishedPort(server, named))
+      ) {
+        namedByUrl.set(named, server);
+      }
+    }
+    const namedServers = [...namedByUrl.entries()].flatMap(([url, server]) => {
+      const hostname = new URL(url).hostname;
+      return hostname.length === 0 ? [] : [{ ...server, host: hostname, url }];
+    });
+    return [...servers, ...namedServers];
+  });
+
   const emptyUnixScanResult = (): {
     readonly listeners: ReadonlyArray<DiscoveredLocalServer>;
     readonly owners: ReadonlyMap<number, ServerOwner>;
@@ -1035,12 +1154,13 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
       );
     }
     const { listeners } = yield* scanUnixListeners(resolveOwners);
-    return yield* probeWebServers(listeners, configuredUrls);
+    return yield* probeWebServers(yield* withPortlessUrls(listeners), configuredUrls);
   });
 
   const clearOwnerCaches = Effect.gen(function* () {
     yield* Ref.set(socketOwnersRef, new Map());
     yield* Ref.set(socketOwnerMissesRef, new Map());
+    yield* Ref.set(portlessUrlsRef, new Map());
     const threads = yield* Ref.getAndSet(agentThreadsRef, new Map());
     if ([...threads.values()].some((listener) => listener !== null)) agentScanPending = true;
   });
