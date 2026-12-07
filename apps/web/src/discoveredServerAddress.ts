@@ -10,7 +10,7 @@ const urlPort = (url: URL): number =>
  * A name from the process environment, such as a portless URL. It is not the port the process
  * is listening on, so stop and port forward must keep using that port.
  */
-export function isNamedServerUrl(server: ServerAddress): boolean {
+function isNamedServerUrl(server: ServerAddress): boolean {
   try {
     const url = new URL(server.url);
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
@@ -32,7 +32,7 @@ export function discoveredServerLabel(server: ServerAddress): string {
 }
 
 /** The process's own HTTP address. Forwarding and a remote preview tunnel reach this, not the name. */
-export function listenServerUrl(server: ServerAddress): string {
+function listenServerUrl(server: ServerAddress): string {
   try {
     const url = new URL(server.url);
     return `http://localhost:${server.port}${url.pathname}${url.search}${url.hash}`;
