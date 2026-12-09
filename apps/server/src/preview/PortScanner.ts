@@ -400,7 +400,8 @@ const parseProcEnvironThread = (raw: string): ThreadId | null => {
 /**
  * A listener with an agent thread in its environment. An agent CLI is spawned directly by this
  * server or its Linux process launcher and has that environment too, but its own ports are not
- * servers it started.
+ * servers it started. Agents run each command as a process group of its own, so a process left in
+ * the CLI's group, such as a stdio MCP server it launched, is the CLI's own as well.
  */
 interface AgentListener {
   readonly threadId: ThreadId;
@@ -415,49 +416,56 @@ const isServerSpawnedChild = (
   parentPid !== null &&
   (parentPid === serverPid || (launcherPid !== undefined && parentPid === launcherPid));
 
-/** Reads the parent pid from `/proc/<pid>/stat`, whose command field can hold spaces. */
-const parseProcStatParent = (raw: string): number | null => {
-  const parent = Number(
-    raw
-      .slice(raw.lastIndexOf(")") + 1)
-      .trim()
-      .split(" ")[1],
-  );
-  return Number.isInteger(parent) ? parent : null;
+/**
+ * Reads the parent pid and process group from `/proc/<pid>/stat`, whose command field can hold
+ * spaces.
+ */
+const parseProcStat = (raw: string): { readonly parent: number; readonly group: number } | null => {
+  const [, parent, group] = raw
+    .slice(raw.lastIndexOf(")") + 1)
+    .trim()
+    .split(" ")
+    .map(Number);
+  return Number.isInteger(parent) && Number.isInteger(group)
+    ? { parent: parent!, group: group! }
+    : null;
 };
 
+interface PsEnvironmentRow {
+  readonly parent: number;
+  readonly group: number;
+  readonly threadId: ThreadId | null;
+  readonly portless: string | null;
+}
+
 /**
- * Reads macOS `ps -E -o pid=,ppid=,command=`, which appends each process's launch environment
- * to its argv with spaces, so an argument that spells the assignment out also matches.
+ * Reads macOS `ps -E -o pid=,ppid=,pgid=,command=`, which appends each process's launch
+ * environment to its argv with spaces, so an argument that spells the assignment out also matches.
  */
-const parsePsEnvironmentThreads = (
-  raw: string,
-  serverPid: number,
-  launcherPid?: number,
-): {
-  readonly threads: ReadonlyMap<number, AgentListener | null>;
-  readonly portlessUrls: ReadonlyMap<number, string | null>;
-} => {
-  const threads = new Map<number, AgentListener | null>();
-  const portlessUrls = new Map<number, string | null>();
+const parsePsEnvironmentRows = (raw: string): ReadonlyMap<number, PsEnvironmentRow> => {
+  const rows = new Map<number, PsEnvironmentRow>();
   for (const line of raw.split("\n")) {
-    const match = /^\s*(\d+)\s+(\d+)\s(.*)$/.exec(line);
+    const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s(.*)$/.exec(line);
     if (!match) continue;
-    const pid = Number(match[1]);
-    const command = match[3]!;
-    portlessUrls.set(pid, portlessUrlInEnvironment(command, /\s+/));
+    const command = match[4]!;
     const value = AGENT_THREAD_ASSIGNMENT.exec(command)?.[1];
-    threads.set(
-      pid,
-      value && !DEVTOOLS_PORT_ARGUMENT.test(command)
-        ? {
-            threadId: ThreadId.make(value),
-            isAgentCli: isServerSpawnedChild(Number(match[2]), serverPid, launcherPid),
-          }
-        : null,
-    );
+    rows.set(Number(match[1]), {
+      parent: Number(match[2]),
+      group: Number(match[3]),
+      threadId: value && !DEVTOOLS_PORT_ARGUMENT.test(command) ? ThreadId.make(value) : null,
+      portless: portlessUrlInEnvironment(command, /\s+/),
+    });
   }
-  return { threads, portlessUrls };
+  return rows;
+};
+
+const parsePsParents = (raw: string): ReadonlyMap<number, number> => {
+  const parents = new Map<number, number>();
+  for (const line of raw.split("\n")) {
+    const match = /^\s*(\d+)\s+(\d+)\s*$/.exec(line);
+    if (match) parents.set(Number(match[1]), Number(match[2]));
+  }
+  return parents;
 };
 
 /**
@@ -689,18 +697,68 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
         Effect.orElseSucceed(() => false),
       );
       if (isDevTools) return [pid, null, environ.portless] as const;
-      const parent = yield* fileSystem.readFileString(`/proc/${pid}/stat`).pipe(
-        Effect.map(parseProcStatParent),
-        Effect.orElseSucceed(() => null),
-      );
+      const readStat = (statPid: number) =>
+        fileSystem.readFileString(`/proc/${statPid}/stat`).pipe(
+          Effect.map(parseProcStat),
+          Effect.orElseSucceed(() => null),
+        );
+      const stat = yield* readStat(pid);
+      const leader = stat === null || stat.group === pid ? stat : yield* readStat(stat.group);
       return [
         pid,
         {
           threadId: environ.threadId,
-          isAgentCli: isServerSpawnedChild(parent, process.pid, launcherPid),
+          isAgentCli:
+            isServerSpawnedChild(stat?.parent ?? null, process.pid, launcherPid) ||
+            isServerSpawnedChild(leader?.parent ?? null, process.pid, launcherPid),
         },
         environ.portless,
       ] as const;
+    });
+    const readPsListeners = Effect.fnUntraced(function* () {
+      const ps = (args: ReadonlyArray<string>) =>
+        processRunner.run({
+          command: "ps",
+          args,
+          timeout: Duration.millis(PS_TIMEOUT_MS),
+          maxOutputBytes: PS_MAX_OUTPUT_BYTES,
+        });
+      const rows = parsePsEnvironmentRows(
+        (yield* ps(["-E", "-ww", "-o", "pid=,ppid=,pgid=,command=", "-p", unread.join(",")]))
+          .stdout,
+      );
+      const leaders = [
+        ...new Set(
+          [...rows.values()].flatMap(({ group, threadId }) =>
+            threadId === null || rows.has(group) ? [] : [group],
+          ),
+        ),
+      ];
+      const leaderParents =
+        leaders.length === 0
+          ? new Map<number, number>()
+          : yield* ps(["-o", "pid=,ppid=", "-p", leaders.join(",")]).pipe(
+              Effect.map((result) => parsePsParents(result.stdout)),
+              Effect.orElseSucceed(() => new Map<number, number>()),
+            );
+      const leaderParent = (group: number) =>
+        rows.get(group)?.parent ?? leaderParents.get(group) ?? null;
+      return {
+        threads: new Map<number, AgentListener | null>(
+          [...rows].map(([pid, { parent, group, threadId }]) => [
+            pid,
+            threadId === null
+              ? null
+              : {
+                  threadId,
+                  isAgentCli:
+                    isServerSpawnedChild(parent, process.pid, launcherPid) ||
+                    isServerSpawnedChild(leaderParent(group), process.pid, launcherPid),
+                },
+          ]),
+        ),
+        portlessUrls: new Map([...rows].map(([pid, { portless }]) => [pid, portless] as const)),
+      };
     });
     const readWindowsListeners = WindowsProcessEnvironment.queryWindowsProcessEnvironments(
       processRunner,
@@ -738,25 +796,15 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
             )
           : hostPlatform === "win32"
             ? yield* readWindowsListeners
-            : yield* processRunner
-                .run({
-                  command: "ps",
-                  args: ["-E", "-ww", "-o", "pid=,ppid=,command=", "-p", unread.join(",")],
-                  timeout: Duration.millis(PS_TIMEOUT_MS),
-                  maxOutputBytes: PS_MAX_OUTPUT_BYTES,
-                })
-                .pipe(
-                  Effect.map((result) =>
-                    parsePsEnvironmentThreads(result.stdout, process.pid, launcherPid),
-                  ),
-                  Effect.orElseSucceed(() => {
-                    agentScanPending = true;
-                    return {
-                      threads: new Map<number, AgentListener | null>(),
-                      portlessUrls: new Map<number, string | null>(),
-                    };
-                  }),
-                );
+            : yield* readPsListeners().pipe(
+                Effect.orElseSucceed(() => {
+                  agentScanPending = true;
+                  return {
+                    threads: new Map<number, AgentListener | null>(),
+                    portlessUrls: new Map<number, string | null>(),
+                  };
+                }),
+              );
     if (read.portlessUrls.size > 0) {
       yield* Ref.update(portlessUrlsRef, (urls) => new Map([...urls, ...read.portlessUrls]));
     }
