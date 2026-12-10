@@ -9,6 +9,7 @@ import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 
 import { cursorEnabledPluginsFromResponse } from "./enabledPlugins.ts";
 import {
+  cursorSlashSkillNames,
   discoverCursorSessionSkills,
   discoverCursorSkills,
   hasCursorSkillMention,
@@ -279,5 +280,8 @@ describe("Cursor skills", () => {
     expect(rewriteCursorSkillMentions("please $review this", new Set(["review"]))).toBe(
       "please /review this",
     );
+    const rewritten = rewriteCursorSkillMentions("请用，$review。", new Set(["review"]));
+    expect(rewritten).toBe("请用，/review。");
+    expect(cursorSlashSkillNames(rewritten)).toEqual(new Set(["review"]));
   });
 });
