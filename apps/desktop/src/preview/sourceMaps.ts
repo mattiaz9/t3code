@@ -198,7 +198,7 @@ function decodeDataUrl(url: string): string | null {
 
 async function fetchText(url: string): Promise<string | null> {
   try {
-    // @effect-diagnostics-next-line globalFetch:off -- runs in the previewed page, outside Effect.
+    // oxlint-disable-next-line effecttsgo/global-fetch -- runs in the previewed page, outside Effect.
     const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     return response.ok ? await response.text() : null;
   } catch {
