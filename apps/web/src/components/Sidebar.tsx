@@ -199,6 +199,7 @@ import {
 } from "./threadActionMenu.logic";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
+import { useWorkspaceViewStore } from "../workspaceViewStore";
 import {
   applySidebarThreadDrop,
   groupSidebarThreadsByProject,
@@ -1568,6 +1569,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
   };
 
+  const openSidebarThread = (threadRef: ScopedThreadRef, state?: HistoryState) => {
+    useWorkspaceViewStore.getState().setView(scopedThreadKey(threadRef), "chat");
+    return navigateToThread(threadRef, state);
+  };
+
   const handleThreadFileDrop = async (threadRef: ScopedThreadRef, files: File[]) => {
     const landedBefore =
       router.buildLocation({
@@ -1624,7 +1630,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
     );
     const query = threadSearch.query;
-    navigateToThread(ref);
+    openSidebarThread(ref);
     if (match) openThreadFindOnQuery(scopedThreadKey(ref), findForMessageMatch(match, query));
   };
   const handleThreadSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -1715,7 +1721,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (isTrailingDoubleClick(event.detail) && routeThreadKey === threadKey) {
       return;
     }
-    navigateToThread(threadRef);
+    openSidebarThread(threadRef);
   };
   const handleThreadClickStable = useStableCallback(handleThreadClick);
 
@@ -3409,7 +3415,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         event.stopPropagation();
         if (targetDraftId !== undefined) navigateToDraft(targetDraftId);
         else if (targetThread)
-          navigateToThread(scopeThreadRef(targetThread.environmentId, targetThread.id));
+          openSidebarThread(scopeThreadRef(targetThread.environmentId, targetThread.id));
         return true;
       };
       // Traversal runs before a focused editor can consume the key. Jumps wait for the
@@ -3443,7 +3449,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     draftIdByRowKey,
     keybindings,
     navigateToDraft,
-    navigateToThread,
+    openSidebarThread,
     orderedRowKeys,
     routeRowKey,
     routeThreadRef,
@@ -3832,7 +3838,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           timestampFormat={timestampFormat}
                           onThreadClick={handleThreadClickStable}
-                          onThreadActivate={navigateToThread}
+                          onThreadActivate={openSidebarThread}
                           onStartRename={startThreadRename}
                           onRenameTitleChange={setRenamingTitle}
                           onCommitRename={commitThreadRename}

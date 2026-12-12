@@ -28,6 +28,12 @@ as it was, because their open state is never changed, only ignored.
 The selected view and the Code view's open file are per thread and in memory only, so a reload
 returns to Chat. Embedded side-chat panes always render as Chat.
 
+Opening a thread from the sidebar selects Chat, including a click on the thread that is already
+open. Search results, row keyboard activation, jump and traversal shortcuts, and a sidebar action
+that opens the thread (its terminal status, or a linked pull request) do the same, so a thread
+left on Browser or Code comes back to Chat. Archiving or snoozing still lands on the next thread's
+own view.
+
 **Go to file** (`Cmd/Ctrl+P`) opens the chosen file in the Code view and switches to it. Clicking a
 file name in the diff panel does the same, for a file inside the thread's folder. A file link in
 the chat does too, including its line and column when the link has them. A link in a side chat
@@ -77,6 +83,8 @@ records source locations.
   Browser view.
 - `apps/web/src/components/ChatView.tsx`: all wiring; search for `chatViewActive` and
   `workspaceView`.
+- `apps/web/src/components/Sidebar.tsx`: `openSidebarThread` selects Chat when the sidebar opens a
+  thread. `navigateToThread` leaves the next thread's view unchanged for archive and snooze advance.
 - `apps/web/src/components/chat/useChatShortcuts.ts`: the `composerVisible` input.
 - `apps/web/src/components/chat/ChatHeader.tsx`: the `className` prop that caps the breadcrumb
   width so it does not run under the centered control.
