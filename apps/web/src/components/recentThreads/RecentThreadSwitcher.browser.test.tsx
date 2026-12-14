@@ -40,7 +40,7 @@ const PROJECT_ID = ProjectId.make("project-render");
 const CODEX = ProviderInstanceId.make("codex");
 const AT = DateTime.makeUnsafe("2026-03-17T19:12:28.000Z");
 
-// The defaults are desktop-only; the browser test binds the same keys everywhere.
+// The product leaves these commands unbound. This test binds Ctrl+Tab itself.
 const TEST_KEYBINDINGS = compileResolvedKeybindingsConfig([
   { key: "ctrl+tab", command: "thread.recent.next" },
   { key: "ctrl+shift+tab", command: "thread.recent.previous" },

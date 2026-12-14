@@ -251,6 +251,36 @@ describe("split/new/close terminal shortcuts", () => {
   });
 });
 
+describe("workspace view shortcuts", () => {
+  it("keeps Ctrl+Tab on workspace views in the desktop app", () => {
+    const options = { platform: "MacIntel", context: { isDesktop: true } };
+    assert.strictEqual(
+      resolveShortcutCommand(
+        event({ key: "Tab", ctrlKey: true }),
+        DEFAULT_RESOLVED_KEYBINDINGS,
+        options,
+      ),
+      "workspaceView.next",
+    );
+    assert.strictEqual(
+      resolveShortcutCommand(
+        event({ key: "Tab", ctrlKey: true, shiftKey: true }),
+        DEFAULT_RESOLVED_KEYBINDINGS,
+        options,
+      ),
+      "workspaceView.previous",
+    );
+    assert.equal(
+      shortcutLabelForCommand(DEFAULT_RESOLVED_KEYBINDINGS, "thread.recent.next", options),
+      null,
+    );
+    assert.notEqual(
+      shortcutLabelForCommand(DEFAULT_RESOLVED_KEYBINDINGS, "workspaceView.next", options),
+      null,
+    );
+  });
+});
+
 describe("thread navigation helpers", () => {
   it("keeps default thread jumps off the web so the browser can switch tabs", () => {
     const input = event({ key: "1", metaKey: true });

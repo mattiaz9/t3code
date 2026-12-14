@@ -49,7 +49,9 @@ width, with its own expanded folders. `pinExplorer` keeps it visible beside the 
 use the right panel's explorer width or hide-explorer setting, and it has no hide control.
 
 `Ctrl+Tab` and `Ctrl+Shift+Tab` (`workspaceView.next` / `workspaceView.previous`) move to the next
-or previous view and wrap. Code is skipped when the thread has no workspace. `Option+C`,
+or previous view and wrap. Code is skipped when the thread has no workspace. Recent-thread
+switching (`thread.recent.next` / `thread.recent.previous`) stays unbound, because upstream's
+desktop defaults use these same chords and the later rule would win. `Option+C`,
 `Option+B`, and `Option+E` (`Alt+C`, `Alt+B`, and `Alt+E` on other keyboards;
 `workspaceView.chat` / `workspaceView.browser` / `workspaceView.code`) open Chat, Browser, and
 Code directly. The header tabs show that chord. They do nothing while a text field or the
@@ -111,6 +113,9 @@ records source locations.
 - `workspaceView.next` and `workspaceView.previous` stay outside that gate. They switch views from
   Chat, Browser, and Code, including when the desktop preview forwards them. So do
   `workspaceView.chat`, `workspaceView.browser`, and `workspaceView.code`.
+- `thread.recent.next` and `thread.recent.previous` stay unbound by default. Upstream binds them
+  to `Ctrl+Tab` and `Ctrl+Shift+Tab` when `isDesktop`, and the last matching rule wins, so those
+  defaults would take the workspace-view chords. The commands stay in the keybinding list.
 - Locate opens files in the folder `ChatView` already gives the Code view (`workspaceRoot` on
   `PreviewPanel`). A draft, and a thread whose detail loaded before its shell, are absent from
   the shell atom; reading only that atom reports that the thread has no folder.
