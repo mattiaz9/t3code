@@ -238,6 +238,23 @@ upstream's copy and delete this section. The files below are the ones that confl
   sent again. A conversation this process has not sent to is assumed already told when
   `nativeThreadHasTurns` (or `runOrdinal > 1`) is set.
 
+## Git fetch when a new thread picks a project
+
+Opening a new thread, or changing that draft's project, fetches the selected project's upstream immediately. The background poll can wait minutes when a checkout has been idle, so the branch list and ahead/behind counts would otherwise stay stale until the next tick. Battery saver (fetch interval `0`) still skips the network fetch; the server treats this like any other status refresh.
+
+### Where it lives
+
+- `requestCheckoutGitFetch` in `packages/client-runtime/src/state/vcsStatusRevalidation.ts`.
+- Web: `apps/web/src/hooks/useHandleNewThread.ts` (New thread), `apps/web/src/lib/moveDraftToProject.ts` and `apps/web/src/components/chat/useDraftEnvironmentRouting.ts` (the draft's project or machine changes).
+- Mobile: `setProject` and `selectEnvironment` in `apps/mobile/src/features/threads/new-task-flow-provider.tsx`.
+- Nitro: `beginNewChat`, `beginNewChatFromPullRequest`, and a project change in `updateNewChat` (`apps/mobile-nitro/src/state/newChat.ts`).
+
+### Invariants to keep when merging
+
+- Fetch the project's checkout (`workspaceRoot`), through `vcs.refreshStatus`, and do not wait on it.
+- A draft that stays on the same project does not fetch again just because its branch or machine-routing mode changed.
+- Leave the background interval, idle backoff, and the 15-second fetch cache alone.
+
 ## Portless URLs in thread servers
 
 The Servers list keeps every listener as `localhost:<port>`. When a listener's environment has

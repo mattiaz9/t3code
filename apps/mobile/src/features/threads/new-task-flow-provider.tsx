@@ -30,6 +30,7 @@ import * as Arr from "effect/Array";
 import { pipe } from "effect/Function";
 
 import { useProjects, useServerConfigs, useThreadShells } from "../../state/entities";
+import { requestProjectGitFetch } from "../../state/requestProjectGitFetch";
 import type { TurnCommandMetadata } from "../../lib/commandMetadata";
 import type { DraftComposerAttachment } from "../../lib/composerImages";
 import type { ModelOption, ProviderGroup } from "../../lib/modelOptions";
@@ -617,6 +618,7 @@ export function NewTaskFlowProvider(
   };
 
   const setProject = (project: EnvironmentProject) => {
+    requestProjectGitFetch(project.environmentId, project.workspaceRoot);
     updateFlow({
       draftKey: carryDraftContentTo(project),
       environmentId: project.environmentId,
@@ -636,6 +638,7 @@ export function NewTaskFlowProvider(
           keepWorktreeBase: true,
         })
       : readFlow().draftKey;
+    if (match) requestProjectGitFetch(match.environmentId, match.workspaceRoot);
     updateFlow({
       draftKey,
       environmentId,

@@ -21,6 +21,7 @@ const voiceInput = vi.hoisted(() => ({ ownerKey: null as string | null }));
 vi.mock("../speech/voiceInputSession", () => ({
   hasActiveVoiceInput: (ownerKey: string) => voiceInput.ownerKey === ownerKey,
 }));
+vi.mock("./requestProjectGitFetch", () => ({ requestProjectGitFetch: () => {} }));
 vi.mock("./retargetDraftWorkspace", () => ({
   retargetDraftWorkspace: () => destinationWorkspace.read ?? Promise.resolve({}),
 }));

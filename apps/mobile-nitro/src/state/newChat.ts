@@ -30,6 +30,7 @@ import { appAtomRegistry } from "./registry.ts";
 import { serverEnvironment } from "./server.ts";
 import { takeReviewComments } from "./reviewComments.ts";
 import { enqueueNewChat } from "./threadOutbox.ts";
+import { requestProjectGitFetch } from "./requestProjectGitFetch.ts";
 import { composerSettingsAtom, environmentProjects } from "./threads.ts";
 
 /**
@@ -62,6 +63,17 @@ const freshDraft = (previous?: NewChatDraft): NewChatDraft => ({
   startFromOrigin: null,
   repositories: null,
 });
+
+function fetchSelectedProject(
+  environmentId: EnvironmentId | null,
+  projectId: ProjectId | null,
+): void {
+  if (environmentId === null || projectId === null) return;
+  const project = appAtomRegistry.get(
+    environmentProjects.projectAtom({ environmentId, projectId }),
+  );
+  requestProjectGitFetch(environmentId, project?.workspaceRoot);
+}
 
 /** Points the draft at another project; its branch and repository picks belonged to the old one. */
 export function selectNewChatProject(environmentId: EnvironmentId, projectId: ProjectId): void {
@@ -96,6 +108,7 @@ export function beginNewChat(): void {
     ...freshDraft(),
     ...(seed === undefined ? {} : seed),
   });
+  if (seed !== undefined) fetchSelectedProject(seed.environmentId, seed.projectId);
 }
 
 /** Opens a draft on the pull request's project, to run in the PR's worktree. */
@@ -112,6 +125,7 @@ export function beginNewChatFromPullRequest(input: {
     pullRequestReference: input.pullRequestReference,
   };
   appAtomRegistry.set(newChatDraftAtom, draft);
+  fetchSelectedProject(input.environmentId, input.projectId);
   return draft;
 }
 
@@ -128,6 +142,12 @@ export function updateNewChat(patch: Partial<Omit<NewChatDraft, "threadId">>): v
     ...(sameProject && pullRequestReference !== undefined ? { pullRequestReference } : {}),
     ...patch,
   });
+  if (!sameProject) {
+    fetchSelectedProject(
+      patch.environmentId ?? current.environmentId,
+      patch.projectId ?? current.projectId,
+    );
+  }
 }
 
 export function projectSettingsOf(config: ServerConfig | null, project: EnvironmentProject | null) {

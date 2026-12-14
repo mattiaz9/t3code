@@ -44,6 +44,7 @@ import { retargetDraftWorkspace } from "../../lib/retargetDraftWorkspace";
 import { trackPendingWorkspaceDefault } from "../../lib/draftWorkspaceDefaults";
 import { vcsEnvironment } from "../../state/vcs";
 import { resolveDefaultWorktreeBaseBranch } from "../BranchToolbar.logic";
+import { requestProjectGitFetch } from "../../lib/requestProjectGitFetch";
 import { seedDraftModelSelection } from "../../lib/seedDraftModelSelection";
 import { draftFanoutSelectionsAtom } from "./chatViewSend";
 
@@ -96,6 +97,10 @@ function changesProject(draft: DraftSessionState, projectRef: ScopedProjectRef) 
   return (
     draft.environmentId !== projectRef.environmentId || draft.projectId !== projectRef.projectId
   );
+}
+
+function fetchDraftProject(projectRef: ScopedProjectRef) {
+  requestProjectGitFetch(projectRef.environmentId, readProject(projectRef)?.workspaceRoot);
 }
 
 /**
@@ -302,6 +307,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
         return false;
 
       carryFanoutSelections(originalDraft, target.environmentId);
+      if (moved) fetchDraftProject(projectRef);
       // The send must read the target project's composer and provider context after retargeting.
       flushSync(() =>
         setDraftThreadContext(draftId, {
@@ -350,6 +356,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
       ...(base === null ? {} : { branch: base }),
     });
     if (changesProject(draft, projectRef)) {
+      fetchDraftProject(projectRef);
       const current = { envMode: draft.envMode, startFromOrigin: draft.startFromOrigin };
       const workspace = readDestinationWorkspace(draft, projectRef);
       trackPendingWorkspaceDefault(
@@ -583,7 +590,10 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
           ...keptBase,
         });
       }
-      if (moved) seedDraftModelSelection(draftId, projectRef);
+      if (moved) {
+        fetchDraftProject(projectRef);
+        seedDraftModelSelection(draftId, projectRef);
+      }
     };
     const finish = () => {
       if (environmentChangeRef.current === request) environmentChangeRef.current = null;

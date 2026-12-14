@@ -45,6 +45,7 @@ import {
 } from "../lib/chatThreadActions";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { trackPendingWorkspaceDefault } from "../lib/draftWorkspaceDefaults";
+import { requestProjectGitFetch } from "../lib/requestProjectGitFetch";
 import { peekT3ProjectFile, readT3ProjectFile } from "../lib/t3ProjectFileDefaults";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSummaries } from "../state/presentation";
@@ -176,6 +177,9 @@ export function createNewThreadHandler(router: AnyRouter) {
         candidate.id === projectRef.projectId &&
         candidate.environmentId === projectRef.environmentId,
     );
+    if (project !== undefined) {
+      requestProjectGitFetch(project.environmentId, project.workspaceRoot);
+    }
     const projectSettings = resolveProjectSettings(
       targetServerSettings,
       project?.id ?? null,

@@ -16,6 +16,7 @@ import { getClientSettings } from "../hooks/useSettings";
 import { hasActiveVoiceInput } from "../speech/voiceInputSession";
 import { trackPendingWorkspaceDefault } from "./draftWorkspaceDefaults";
 import { retargetDraftWorkspace } from "./retargetDraftWorkspace";
+import { requestProjectGitFetch } from "./requestProjectGitFetch";
 import { seedDraftModelSelection } from "./seedDraftModelSelection";
 
 /**
@@ -45,6 +46,7 @@ export function moveDraftToProject(draftId: DraftId, project: EnvironmentProject
     draftId,
   );
   if (session.environmentId !== project.environmentId || session.projectId !== project.id) {
+    requestProjectGitFetch(project.environmentId, project.workspaceRoot);
     const current = { envMode: session.envMode, startFromOrigin: session.startFromOrigin };
     // A send waits on this; a read stuck on a reconnecting machine falls back to no project file.
     trackPendingWorkspaceDefault(

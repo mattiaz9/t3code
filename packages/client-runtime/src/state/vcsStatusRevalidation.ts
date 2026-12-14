@@ -75,3 +75,25 @@ export function createVcsStatusRevalidationAtomFamily<
   return (target: VcsStatusRevalidationTarget | null): Atom.Atom<void> =>
     target === null ? idle : family({ environmentId: target.environmentId, cwd: target.cwd });
 }
+
+/**
+ * Fetches this checkout's upstream now. The background poll backs off for minutes
+ * when nothing has moved, which is too late for a thread the user is about to start.
+ */
+export function requestCheckoutGitFetch<W, R, E>(
+  registry: AtomRegistry.AtomRegistry,
+  refreshStatus: AtomCommand<W, R, E>,
+  environmentId: EnvironmentId,
+  cwd: string | null | undefined,
+): void {
+  if (cwd == null || cwd.length === 0) return;
+  void runAtomCommand(
+    registry,
+    refreshStatus,
+    {
+      environmentId,
+      input: { cwd, omitResult: true },
+    } as W,
+    { reportFailure: false },
+  ).catch(() => undefined);
+}

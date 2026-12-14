@@ -30,6 +30,7 @@ import {
   updateNewChat,
 } from "../../state/newChat.ts";
 import { projectCloneAtom } from "../../state/projectClones.ts";
+import { requestProjectGitFetch } from "../../state/requestProjectGitFetch.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useEnvironmentScope } from "../../state/server.ts";
@@ -155,6 +156,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
   useEffect(() => {
     if (draft.projectId === null && fallbackProject !== null) {
       updateNewChat({ projectId: fallbackProject.id });
+      requestProjectGitFetch(fallbackProject.environmentId, fallbackProject.workspaceRoot);
     }
   }, [draft.projectId, fallbackProject]);
 

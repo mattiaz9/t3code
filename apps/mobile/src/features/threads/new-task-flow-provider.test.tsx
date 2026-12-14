@@ -54,6 +54,7 @@ vi.mock("../../state/entities", () => ({
   useEnvironmentServerConfig: () => mocks.serverConfig() ?? null,
   useServerConfigs: () => new Map(),
 }));
+vi.mock("../../state/requestProjectGitFetch", () => ({ requestProjectGitFetch: () => {} }));
 vi.mock("../../state/vcs", () => ({
   vcsEnvironment: { status: mocks.status, listRefs: mocks.refs },
 }));
