@@ -2978,39 +2978,40 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
           return loaded;
         });
         /** Skills the SDK keeps out of the model's catalog; undefined while they are unknown. */
-        const resolveUnlistedCursorSkills = Effect.fn(
-          "CursorAdapter.resolveUnlistedCursorSkills",
-        )(function* (cwd: string | undefined) {
-          if (cursorSkills !== undefined) return cursorSkills.unlisted;
-          const enabledPlugins = yield* readEnabledPlugins;
-          if (enabledPlugins === undefined) return undefined;
-          // Without a team plugin the SDK's catalog is complete, so the first turn skips the scan.
-          return enabledPlugins.some((plugin) => plugin.marketplace !== CURSOR_PUBLIC_MARKETPLACE)
-            ? (yield* loadCursorSkills(cwd, enabledPlugins)).unlisted
-            : [];
-        });
-        const resolveCursorSkillText = Effect.fn("CursorAdapter.resolveCursorSkillText")(
-          function* (rawText: string, cwd: string | undefined) {
-            const loaded =
-              cursorSkills ??
-              (hasCursorSkillMention(rawText) || cursorSlashSkillNames(rawText).size > 0
-                ? yield* loadCursorSkills(cwd, yield* readEnabledPlugins)
-                : undefined);
-            if (loaded === undefined) return rawText;
-            const skillsByName = loaded.invocable;
-            const text = rewriteCursorSkillMentions(rawText, new Set(skillsByName.keys()));
-            const invoked = yield* Effect.forEach(cursorSlashSkillNames(text), (name) => {
-              const skill = skillsByName.get(name);
-              return skill?.userInvocationOnly === true
-                ? fileSystem.readFileString(skill.path).pipe(
-                    Effect.map((contents) => [{ name, contents }]),
-                    Effect.orElseSucceed(() => []),
-                  )
-                : Effect.succeed([]);
-            });
-            return appendCursorInvokedSkills(text, invoked.flat());
+        const resolveUnlistedCursorSkills = Effect.fn("CursorAdapter.resolveUnlistedCursorSkills")(
+          function* (cwd: string | undefined) {
+            if (cursorSkills !== undefined) return cursorSkills.unlisted;
+            const enabledPlugins = yield* readEnabledPlugins;
+            if (enabledPlugins === undefined) return undefined;
+            // Without a team plugin the SDK's catalog is complete, so the first turn skips the scan.
+            return enabledPlugins.some((plugin) => plugin.marketplace !== CURSOR_PUBLIC_MARKETPLACE)
+              ? (yield* loadCursorSkills(cwd, enabledPlugins)).unlisted
+              : [];
           },
         );
+        const resolveCursorSkillText = Effect.fn("CursorAdapter.resolveCursorSkillText")(function* (
+          rawText: string,
+          cwd: string | undefined,
+        ) {
+          const loaded =
+            cursorSkills ??
+            (hasCursorSkillMention(rawText) || cursorSlashSkillNames(rawText).size > 0
+              ? yield* loadCursorSkills(cwd, yield* readEnabledPlugins)
+              : undefined);
+          if (loaded === undefined) return rawText;
+          const skillsByName = loaded.invocable;
+          const text = rewriteCursorSkillMentions(rawText, new Set(skillsByName.keys()));
+          const invoked = yield* Effect.forEach(cursorSlashSkillNames(text), (name) => {
+            const skill = skillsByName.get(name);
+            return skill?.userInvocationOnly === true
+              ? fileSystem.readFileString(skill.path).pipe(
+                  Effect.map((contents) => [{ name, contents }]),
+                  Effect.orElseSucceed(() => []),
+                )
+              : Effect.succeed([]);
+          });
+          return appendCursorInvokedSkills(text, invoked.flat());
+        });
         const resolveUserMessage = Effect.fnUntraced(function* (
           turnInput: ProviderAdapter.ProviderAdapterTurnInput,
           mcpServers: Record<string, McpServerConfig> | undefined,
