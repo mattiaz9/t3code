@@ -72,6 +72,7 @@ import {
 import {
   AuthOrchestrationOperateScope,
   type ContextMenuSource,
+  type ProjectId,
   type ScopedThreadRef,
   type ThreadGroup,
   type ThreadId,
@@ -145,6 +146,7 @@ import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
+import { requestProjectGitFetch } from "../lib/requestProjectGitFetch";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -1607,7 +1609,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
   };
 
+  const fetchSidebarCheckout = (
+    environmentId: EnvironmentId,
+    projectId: ProjectId,
+    worktreePath: string | null,
+  ) => {
+    requestProjectGitFetch(
+      environmentId,
+      worktreePath ?? projectByKey.get(`${environmentId}:${projectId}`)?.workspaceRoot,
+    );
+  };
+
   const openSidebarThread = (threadRef: ScopedThreadRef, state?: HistoryState) => {
+    const thread =
+      threadByKeyRef.current.get(scopedThreadKey(threadRef)) ?? readThreadShell(threadRef);
+    if (thread) {
+      fetchSidebarCheckout(thread.environmentId, thread.projectId, thread.worktreePath);
+    }
     useWorkspaceViewStore.getState().setView(scopedThreadKey(threadRef), "chat");
     return navigateToThread(threadRef, state);
   };
@@ -1647,6 +1665,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
 
   const navigateToDraft = (draftId: DraftId) => {
+    const session = useComposerDraftStore.getState().getDraftSession(draftId);
+    if (session) {
+      fetchSidebarCheckout(session.environmentId, session.projectId, session.worktreePath);
+    }
     clearSelection();
     if (isMobile) {
       setOpenMobile(false);

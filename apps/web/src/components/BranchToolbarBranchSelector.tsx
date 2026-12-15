@@ -42,6 +42,7 @@ import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
 import { vcsEnvironment } from "../state/vcs";
+import { requestProjectGitFetch } from "../lib/requestProjectGitFetch";
 import { cn } from "../lib/utils";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./chat/threadDetailsPanelStyles";
 import { ThreadDetailsThreadPrRows } from "./chat/ThreadDetailsPrRows";
@@ -232,6 +233,14 @@ export function BranchToolbarBranchSelector({
         environmentId,
         input: { threadId: activeThreadId },
       });
+    }
+    // The composer strip is this same picker. A branch change there does not fetch.
+    if (
+      !automatic &&
+      displayMode === "panel" &&
+      (branch !== activeThreadBranch || worktreePath !== activeWorktreePath)
+    ) {
+      requestProjectGitFetch(environmentId, worktreePath ?? activeProjectCwd);
     }
     if (hasServerThread) {
       void (automatic ? updateEmptyThreadMetadata : updateThreadMetadata)({

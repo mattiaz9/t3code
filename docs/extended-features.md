@@ -245,21 +245,22 @@ upstream's copy and delete this section. The files below are the ones that confl
   sent again. A conversation this process has not sent to is assumed already told when
   `nativeThreadHasTurns` (or `runOrdinal > 1`) is set.
 
-## Git fetch when a new thread picks a project
+## Git fetch when a checkout becomes current
 
-Opening a new thread, or changing that draft's project, fetches the selected project's upstream immediately. The background poll can wait minutes when a checkout has been idle, so the branch list and ahead/behind counts would otherwise stay stale until the next tick. Battery saver (fetch interval `0`) still skips the network fetch; the server treats this like any other status refresh.
+Opening a new thread, changing that draft's project, selecting a thread in the sidebar, or changing the branch in the thread details panel fetches that checkout's upstream immediately. The background poll can wait minutes when a checkout has been idle, so the branch list and ahead/behind counts would otherwise stay stale until the next tick. Battery saver (fetch interval `0`) still skips the network fetch; the server treats this like any other status refresh.
 
 ### Where it lives
 
 - `requestCheckoutGitFetch` in `packages/client-runtime/src/state/vcsStatusRevalidation.ts`.
-- Web: `apps/web/src/hooks/useHandleNewThread.ts` (New thread), `apps/web/src/lib/moveDraftToProject.ts` and `apps/web/src/components/chat/useDraftEnvironmentRouting.ts` (the draft's project or machine changes).
-- Mobile: `setProject` and `selectEnvironment` in `apps/mobile/src/features/threads/new-task-flow-provider.tsx`.
-- Nitro: `beginNewChat`, `beginNewChatFromPullRequest`, and a project change in `updateNewChat` (`apps/mobile-nitro/src/state/newChat.ts`).
+- Web: `apps/web/src/hooks/useHandleNewThread.ts` (New thread), `apps/web/src/lib/moveDraftToProject.ts` and `apps/web/src/components/chat/useDraftEnvironmentRouting.ts` (the draft's project or machine changes), `apps/web/src/components/Sidebar.tsx` (selecting a thread or draft), `apps/web/src/components/BranchToolbarBranchSelector.tsx` (a branch change in the thread details panel).
+- Mobile: `setProject` and `selectEnvironment` in `apps/mobile/src/features/threads/new-task-flow-provider.tsx`, and selecting a thread in `apps/mobile/src/features/home/HomeRouteScreen.tsx`. Checking out a branch already refreshes status from the git actions.
+- Nitro: `beginNewChat`, `beginNewChatFromPullRequest`, and a project change in `updateNewChat` (`apps/mobile-nitro/src/state/newChat.ts`), and selecting a thread in `apps/mobile-nitro/src/features/home/ThreadListRow.tsx`. Checking out a branch already refreshes status from the thread git actions.
 
 ### Invariants to keep when merging
 
-- Fetch the project's checkout (`workspaceRoot`), through `vcs.refreshStatus`, and do not wait on it.
-- A draft that stays on the same project does not fetch again just because its branch or machine-routing mode changed.
+- Fetch the checkout the thread is using (`worktreePath`, otherwise the project's `workspaceRoot`), through `vcs.refreshStatus`, and do not wait on it.
+- A draft that stays on the same project does not fetch again just because its machine-routing mode changed. Changing the branch from the composer strip does not fetch. Changing it from the thread details panel does. An automatic default base branch does not.
+- Multi-selecting sidebar rows does not fetch. Opening the row does, including search, keyboard, and jump.
 - Leave the background interval, idle backoff, and the 15-second fetch cache alone.
 
 ## Portless URLs in thread servers
