@@ -571,7 +571,11 @@ export const make = Effect.gen(function* () {
   );
 
   const updateCachedRemoteStatus = Effect.fn("VcsStatusBroadcaster.updateCachedRemoteStatus")(
-    function* (cwd: string, remote: CachedRemoteStatus | null, options?: { publish?: boolean }) {
+    function* (
+      cwd: string,
+      remote: CachedRemoteStatus | null,
+      options?: { readonly publish?: boolean; readonly publishUnchanged?: boolean },
+    ) {
       upstreamReads.delete(cwd);
       const [changed, value] = yield* Ref.modify(cacheRef, (cache) => {
         const previous = cache.get(cwd) ?? { local: null, remote: null };
@@ -581,7 +585,9 @@ export const make = Effect.gen(function* () {
           retainCachedStatus(cache, cwd, { ...previous, remote: next }),
         ] as const;
       });
-      if (options?.publish && changed) {
+      // A poll stays quiet when nothing moved. An explicit refresh still publishes, so a panel
+      // that subscribed to the previous snapshot hears the behind count it should show.
+      if (options?.publish && (changed || options.publishUnchanged === true)) {
         yield* publishChange(cwd, { _tag: "remoteUpdated", remote: value });
       }
       return value;
@@ -899,7 +905,10 @@ export const make = Effect.gen(function* () {
               refs: null,
             };
           }
-          yield* updateCachedRemoteStatus(cwd, remoteRead, { publish: true });
+          yield* updateCachedRemoteStatus(cwd, remoteRead, {
+            publish: true,
+            publishUnchanged: true,
+          });
           // A fetch, ours or not, can move the base used for local Changes totals.
           const refs =
             refsBeforeLocalRead === null ? null : yield* workflow.readStatusRefreshRefs(cwd);

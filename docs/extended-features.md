@@ -259,6 +259,7 @@ Opening a new thread, changing that draft's project, selecting a thread in the s
 ### Invariants to keep when merging
 
 - Fetch the checkout the thread is using (`worktreePath`, otherwise the project's `workspaceRoot`), through `vcs.refreshStatus`, and do not wait on it.
+- A draft, and a thread that has not run yet, fetches again when its details panel subscribes. An explicit refresh publishes the current remote status even when the counts are unchanged, so Pull can replace the hidden up-to-date button. The background poll still publishes only when the counts change.
 - A draft that stays on the same project does not fetch again just because its machine-routing mode changed. Changing the branch from the composer strip does not fetch. Changing it from the thread details panel does. An automatic default base branch does not.
 - Multi-selecting sidebar rows does not fetch. Opening the row does, including search, keyboard, and jump.
 - Leave the background interval, idle backoff, and the 15-second fetch cache alone.

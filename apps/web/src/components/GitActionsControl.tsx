@@ -29,6 +29,7 @@ import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useDeadlinePassed } from "../hooks/useDeadline";
+import { requestProjectGitFetch } from "../lib/requestProjectGitFetch";
 import { useNowSecond } from "../hooks/useNowSecond";
 import { flushSync } from "react-dom";
 import {
@@ -2222,6 +2223,15 @@ export default function ThreadGitActionsControl({
     !activeServerThread &&
     activeDraftThread?.envMode === "worktree" &&
     activeDraftThread.worktreePath === null;
+  const fetchShownCheckout =
+    gitCwd !== null &&
+    activeEnvironmentId !== null &&
+    (draftId !== undefined || activeServerThreadShell?.latestRun === null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the open status subscription only hears a fetch that starts after it, including a behind count already in the server cache
+  useEffect(() => {
+    if (!fetchShownCheckout || activeEnvironmentId === null || gitCwd === null) return;
+    requestProjectGitFetch(activeEnvironmentId, gitCwd);
+  }, [activeEnvironmentId, fetchShownCheckout, gitCwd]);
 
   // Until a clone finishes, the status names an unborn HEAD that the repository may never have.
   const activeProjectClone = useProjectClone(
