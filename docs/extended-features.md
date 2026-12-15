@@ -123,6 +123,8 @@ records source locations.
   places at once.
 - A plain click on a Servers row switches to the Browser view. It does not call `openBrowser`, so
   the right panel stays as it was.
+- The Code view's file panel gets `filesMutationId`, the same checkout-keyed revision as the right
+  panel's Files surface, so a branch switch, reset, or pull reloads the open file.
 - The header is a `@container/chat-header`. Tab labels collapse to icons below 40rem of header
   width, and the breadcrumb's `max-w` uses the same breakpoint.
 - New panel toggles rendered in the header must stay hidden outside Chat.
