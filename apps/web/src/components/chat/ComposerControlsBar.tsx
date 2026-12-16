@@ -31,6 +31,8 @@ import {
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+import { ComposerUsageGauges, useComposerUsageGaugeRefresh } from "./ComposerUsageGauges";
+import type { SessionPhase } from "../../types";
 
 /**
  * The composer footer controls: the model picker (which also holds effort, speed and
@@ -86,6 +88,7 @@ export function ComposerControlsBar(props: {
   terminalOpen: boolean;
   modelPickerOpen: boolean;
   onModelPickerOpenChange: (open: boolean) => void;
+  phase: SessionPhase;
   modelPickerIconClassName: string | undefined;
   getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
 }) {
@@ -133,6 +136,7 @@ export function ComposerControlsBar(props: {
     onModelPickerOpenChange,
     modelPickerIconClassName,
     getModelDisabledReason,
+    phase,
   } = props;
   const accessMatchesDefault = compatibleRuntimeMode === defaultRuntimeMode;
   const {
@@ -167,6 +171,16 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
   });
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const selectedProviderSnapshot = providerInstanceEntries.find(
+    (entry) => entry.instanceId === selectedInstanceId,
+  )?.snapshot;
+  useComposerUsageGaugeRefresh({
+    environmentId,
+    instanceId: selectedInstanceId,
+    model: selectedModel,
+    phase,
+    enabled: !showProviderUnavailable && !providerCatalogPending,
+  });
   const restingBlockDefs = showModeBlock
     ? [
         {
@@ -268,6 +282,13 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
+      <ComposerUsageGauges
+        driver={selectedProvider}
+        limits={selectedProviderSnapshot?.usageLimits}
+        model={selectedModel}
+        models={selectedProviderModels}
+        size={controlSize}
+      />
       {composerModelPicker}
 
       <>

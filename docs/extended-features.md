@@ -288,3 +288,33 @@ Browser view, the same as any other server.
 - A configured preview URL for a listen port still wins on that listener row.
 - Reject credentials and non-http values. Do not probe the named URL during discovery.
 - A plain click opens the Browser view and does not open the right panel.
+
+## Composer usage gauges
+
+The chat composer's footer shows the selected model's provider usage as one or more
+circular gauges immediately before the model button. Each gauge is the remaining
+percent of one allowance. Grok Build shows two: Grok Models and Other Models. Other
+providers show the allowances that apply to the selected model (Antigravity keeps the
+matching model family; OpenCode Go windows only appear for Go models).
+
+The rings follow the provider already on the server snapshot, so changing model swaps
+them at once. A limits refresh also runs when the gauges first appear, when the model
+changes, and after a turn finishes, so the numbers move once that provider reports
+again. A turn always reads again. Other refreshes wait a minute between reads of the
+same account.
+
+### Where it lives
+
+- `usageGaugeWindows` in `packages/shared/src/usageLimits.ts`: which windows become gauges.
+- `usageGaugeLabel` in `packages/shared/src/usageLimitsCopy.ts`: Grok Build's pool names.
+- `apps/web/src/components/chat/ComposerUsageGauges.tsx`: the rings and the refresh.
+- `ComposerControlsBar` places them before the model picker. The resting-controls
+  measurement counts their width so the permissions chip still collapses.
+
+### Invariants to keep when merging
+
+- Grok Build keeps both plan pools and hides the overall total when both are present.
+- The gauges show remaining percent, including when Settings is set to show used on the
+  Usage page.
+- Desktop uses this web composer. Mobile and Nitro do not have the rings.
+- The refresh is `limitsOnly` for the selected instance. A finished turn passes `fresh`.

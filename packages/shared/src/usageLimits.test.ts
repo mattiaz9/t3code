@@ -19,6 +19,7 @@ import {
   elapsedShare,
   exhaustedUsageWindow,
   paceOf,
+  usageGaugeWindows,
   paceRemainingPercent,
   usageLimitDisplayPercent,
   resolveNewThreadModelSelection,
@@ -1201,6 +1202,96 @@ describe("/usage-limits", () => {
     ]);
     expect(mixed[2]).toBe(unrelated);
     expect(mixed[3]).toBe(disabled);
+  });
+});
+
+describe("usage gauge windows", () => {
+  const gauge = (
+    id: string,
+    usedPercent: number,
+    extra: Partial<typeof window & { modelIds?: string[]; providerIds?: string[] }> = {},
+  ) => ({
+    id,
+    kind: "session" as const,
+    label: id,
+    usedPercent,
+    ...extra,
+  });
+
+  it("shows both Grok Build pools and drops the overall total", () => {
+    const windows = [
+      gauge("totalPercentUsed", 50),
+      gauge("apiPercentUsed", 80),
+      gauge("autoPercentUsed", 20),
+    ];
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("cursor"),
+        model: "grok-4.7",
+        windows,
+      }).map((entry) => entry.id),
+    ).toEqual(["autoPercentUsed", "apiPercentUsed"]);
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("cursor"),
+        model: "claude-opus-5-5",
+        windows,
+      }).map((entry) => entry.id),
+    ).toEqual(["autoPercentUsed", "apiPercentUsed"]);
+  });
+
+  it("keeps a single reported Grok Build pool", () => {
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("cursor"),
+        windows: [gauge("autoPercentUsed", 10)],
+      }).map((entry) => entry.id),
+    ).toEqual(["autoPercentUsed"]);
+  });
+
+  it("filters Antigravity gauges to the selected model family", () => {
+    const windows = [
+      gauge("3p-weekly", 10),
+      gauge("gemini-session", 20),
+      gauge("gemini-weekly", 30),
+      gauge("3p-session", 40),
+    ];
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("antigravity"),
+        model: "gemini",
+        models: [{ slug: "gemini-3-pro", aliases: ["gemini"] }],
+        windows,
+      }).map((entry) => entry.id),
+    ).toEqual(["gemini-session", "gemini-weekly"]);
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("antigravity"),
+        model: "claude-opus-5-5",
+        windows,
+      }).map((entry) => entry.id),
+    ).toEqual(["3p-session", "3p-weekly"]);
+  });
+
+  it("hides windows that do not apply to the selected model", () => {
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("codex"),
+        model: "gpt-5.4",
+        windows: [
+          gauge("primary", 10),
+          gauge("fable", 90, { modelIds: ["gpt-5.4-fable"] }),
+          gauge("go_rolling", 5),
+        ],
+      }).map((entry) => entry.id),
+    ).toEqual(["primary", "go_rolling"]);
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("opencode"),
+        model: "anthropic/claude",
+        windows: [gauge("session", 10), gauge("go_weekly", 20)],
+      }).map((entry) => entry.id),
+    ).toEqual(["session"]);
   });
 });
 

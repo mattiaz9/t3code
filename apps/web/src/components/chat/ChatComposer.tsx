@@ -3316,6 +3316,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         terminalOpen={terminalOpen}
         modelPickerOpen={isComposerModelPickerOpen}
         onModelPickerOpenChange={setIsComposerModelPickerOpen}
+        phase={phase}
         modelPickerIconClassName={composerProviderState.modelPickerIconClassName}
         getModelDisabledReason={getModelDisabledReason}
       />

@@ -1,5 +1,6 @@
 import type {
   ProviderConsumeResetCreditInput,
+  ServerProvider,
   ServerProviderResetCredits,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
@@ -30,7 +31,7 @@ const CURSOR_USAGE_WINDOW_COPY: Readonly<
     description: msg("All usage on your plan this billing cycle."),
   },
   autoPercentUsed: {
-    label: msg("Cursor Models"),
+    label: msg("Grok Models"),
     description: msg("Grok, Composer, and Auto use this allowance."),
   },
   apiPercentUsed: {
@@ -49,6 +50,20 @@ export function cursorUsageWindowDetails(id: string, pool: LimitPool, resolve: M
     label: details.label === null ? null : resolve(copy.label),
     description: details.description === undefined ? undefined : resolve(copy.description),
   };
+}
+
+/** Name of one composer gauge. Grok Build uses the plan-pool names, not the probed label. */
+export function usageGaugeLabel(
+  driver: ServerProvider["driver"],
+  windowId: string,
+  windowLabel: string,
+  resolve: M = mSource,
+): string {
+  if (driver === "cursor") {
+    const copy = CURSOR_USAGE_WINDOW_COPY[windowId];
+    if (copy) return resolve(copy.label);
+  }
+  return windowLabel;
 }
 
 /** @public */

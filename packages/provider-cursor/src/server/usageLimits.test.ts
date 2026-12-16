@@ -27,7 +27,7 @@ describe("Cursor usage limits", () => {
         {
           id: "autoPercentUsed",
           kind: "monthly",
-          label: "Cursor Models",
+          label: "Grok Models",
           usedPercent: 69.5,
           resetsAt: "2026-09-20T03:53:06.000Z",
         },

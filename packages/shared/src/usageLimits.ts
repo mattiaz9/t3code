@@ -138,7 +138,7 @@ export const CURSOR_USAGE_WINDOWS = [
   },
   {
     id: "autoPercentUsed",
-    label: "Cursor Models",
+    label: "Grok Models",
     description: "Grok, Composer, and Auto use this allowance.",
   },
   {
@@ -159,6 +159,74 @@ export function cursorUsageWindowDetails(id: string, pool: LimitPool) {
 function cursorUsageWindowRank(id: string): number {
   const rank = CURSOR_USAGE_WINDOWS.findIndex((window) => window.id === id);
   return rank < 0 ? CURSOR_USAGE_WINDOWS.length : rank;
+}
+
+function resolvedGaugeModel(
+  model: string | null | undefined,
+  models: ReadonlyArray<Pick<ServerProvider["models"][number], "slug" | "aliases">> | undefined,
+): string | undefined {
+  if (!model) return undefined;
+  return models?.find((entry) => entry.aliases?.includes(model))?.slug ?? model;
+}
+
+function gaugeWindowApplies(
+  driver: ServerProvider["driver"],
+  window: ServerProviderUsageWindow,
+  model: string | undefined,
+): boolean {
+  if (model !== undefined) {
+    if (window.modelIds !== undefined && !window.modelIds.includes(model)) return false;
+    const providerId = model.split("/")[0] ?? "";
+    if (window.providerIds !== undefined && !window.providerIds.includes(providerId)) {
+      return false;
+    }
+  }
+  // Grok Build's two plan pools both stay visible. The selected model does not pick one.
+  if (driver === "cursor") return true;
+  if (driver === "antigravity" && model !== undefined) {
+    const family = model.match(/^(gemini|claude|gpt)-/)?.[1];
+    const pool = window.id.match(/^(gemini|3p)-/)?.[1];
+    return (
+      pool === undefined || family === undefined || (pool === "gemini") === (family === "gemini")
+    );
+  }
+  if (driver === "opencode" && model !== undefined) {
+    return !window.id.startsWith("go_") || model.startsWith("opencode-go/");
+  }
+  return true;
+}
+
+function withoutCursorOverall(
+  windows: readonly ServerProviderUsageWindow[],
+): readonly ServerProviderUsageWindow[] {
+  const total = windows.find((window) => window.id === "totalPercentUsed");
+  const auto = windows.find((window) => window.id === "autoPercentUsed");
+  const hasApi = windows.some((window) => window.id === "apiPercentUsed");
+  const duplicateTotal =
+    windows.length === 2 &&
+    total !== undefined &&
+    auto !== undefined &&
+    total.usedPercent === auto.usedPercent &&
+    total.resetsAt === auto.resetsAt;
+  const hideTotal = (auto !== undefined && hasApi) || duplicateTotal;
+  return windows
+    .filter((window) => !hideTotal || window.id !== "totalPercentUsed")
+    .sort((left, right) => cursorUsageWindowRank(left.id) - cursorUsageWindowRank(right.id));
+}
+
+export function usageGaugeWindows(input: {
+  readonly driver: ServerProvider["driver"];
+  readonly windows: readonly ServerProviderUsageWindow[];
+  readonly model?: string | null;
+  readonly models?: ReadonlyArray<Pick<ServerProvider["models"][number], "slug" | "aliases">>;
+}): readonly ServerProviderUsageWindow[] {
+  const model = resolvedGaugeModel(input.model, input.models);
+  const applicable = input.windows.filter((window) =>
+    gaugeWindowApplies(input.driver, window, model),
+  );
+  return input.driver === "cursor"
+    ? withoutCursorOverall(applicable)
+    : sortUsageWindows(input.driver, applicable);
 }
 
 export function providersWithLimits(
