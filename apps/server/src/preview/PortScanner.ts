@@ -95,6 +95,13 @@ export const AGENT_THREAD_ENV = "T3CODE_THREAD_ID";
 /** Set by portless on the app it starts. The value is the URL to open, not the listen port. */
 const PORTLESS_URL_ENV = "PORTLESS_URL";
 
+/**
+ * Set next to the thread on a stdio MCP server an agent CLI starts outside its own process group.
+ * Whatever the server launches inherits it, in its group or not, so only a group leader the CLI
+ * started is the server itself. Windows has no groups: there it is what an unmarked CLI started.
+ */
+export const AGENT_MCP_SERVER_ENV = "T3CODE_MCP_SERVER";
+
 export interface AgentCommandStopWatcher {
   /** The variable the CLI sets on each command it starts, naming that command. */
   readonly variable: string;
@@ -389,6 +396,7 @@ const lsofProcessIds = (raw: string): ReadonlyArray<number> => {
 };
 
 const AGENT_THREAD_ASSIGNMENT = new RegExp(`(?:^|\\s)${AGENT_THREAD_ENV}=(\\S+)`);
+const AGENT_MCP_SERVER_ASSIGNMENT = new RegExp(`(?:^|\\s)${AGENT_MCP_SERVER_ENV}=`);
 
 /** A browser an agent's tool drives listens only for DevTools, which is not a page to preview. */
 const DEVTOOLS_PORT_ARGUMENT = /(?:^|[\s\0])--remote-debugging-port=/;
@@ -403,6 +411,9 @@ const parseProcEnvironThread = (raw: string): ThreadId | null => {
     .trim();
   return value ? ThreadId.make(value) : null;
 };
+
+const hasProcEnvironMcpServer = (raw: string): boolean =>
+  raw.split("\0").some((entry) => entry.startsWith(`${AGENT_MCP_SERVER_ENV}=`));
 
 /**
  * A listener with an agent thread in its environment. An agent CLI is spawned directly by this
@@ -443,6 +454,7 @@ interface PsEnvironmentRow {
   readonly group: number;
   readonly threadId: ThreadId | null;
   readonly portless: string | null;
+  readonly mcpServer: boolean;
 }
 
 /**
@@ -461,6 +473,7 @@ const parsePsEnvironmentRows = (raw: string): ReadonlyMap<number, PsEnvironmentR
       group: Number(match[3]),
       threadId: value && !DEVTOOLS_PORT_ARGUMENT.test(command) ? ThreadId.make(value) : null,
       portless: portlessUrlInEnvironment(command, /\s+/),
+      mcpServer: AGENT_MCP_SERVER_ASSIGNMENT.test(command),
     });
   }
   return rows;
@@ -497,6 +510,7 @@ export const portlessServerUrl = (raw: string | undefined): string | null => {
 
 const windowsAgentListeners = (
   processes: ReadonlyMap<number, WindowsProcessEnvironment.WindowsProcessEnvironment>,
+  mcpServers: ReadonlySet<number>,
   serverPid: number,
   launcherPid?: number,
 ): ReadonlyMap<number, AgentListener | null> =>
@@ -506,11 +520,15 @@ const windowsAgentListeners = (
       value && !DEVTOOLS_PORT_ARGUMENT.test(commandLine)
         ? {
             threadId: ThreadId.make(value),
-            isAgentCli: isServerSpawnedChild(parentPid, serverPid, launcherPid),
+            isAgentCli:
+              isServerSpawnedChild(parentPid, serverPid, launcherPid) || mcpServers.has(pid),
           }
         : null,
     ]),
   );
+
+/** How far above an MCP server this server is looked for: an npm CLI is `cmd`, `node`, binary. */
+const WINDOWS_AGENT_CLI_ANCESTORS = 4;
 
 const parsePsCommandLines = (raw: string): ReadonlyMap<number, string> => {
   const lines = new Map<number, string>();
@@ -692,35 +710,41 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
     const unread = pids.filter((pid) => !cached.has(pid));
     const launcherPid = unread.length === 0 ? undefined : yield* processLauncher.currentPid;
     const readProcListener = Effect.fnUntraced(function* (pid: number) {
-      const environ = yield* fileSystem.readFileString(`/proc/${pid}/environ`).pipe(
-        Effect.map((raw) => ({
-          threadId: parseProcEnvironThread(raw),
-          portless: portlessUrlInEnvironment(raw, "\0"),
-        })),
-        Effect.orElseSucceed(() => ({ threadId: null, portless: null as string | null })),
-      );
-      if (environ.threadId === null) return [pid, null, environ.portless] as const;
+      const environ = yield* fileSystem
+        .readFileString(`/proc/${pid}/environ`)
+        .pipe(Effect.orElseSucceed(() => null));
+      const portless = environ === null ? null : portlessUrlInEnvironment(environ, "\0");
+      const threadId = environ === null ? null : parseProcEnvironThread(environ);
+      if (environ === null || threadId === null) return [pid, null, portless] as const;
       const isDevTools = yield* fileSystem.readFileString(`/proc/${pid}/cmdline`).pipe(
         Effect.map((cmdline) => DEVTOOLS_PORT_ARGUMENT.test(cmdline)),
         Effect.orElseSucceed(() => false),
       );
-      if (isDevTools) return [pid, null, environ.portless] as const;
+      if (isDevTools) return [pid, null, portless] as const;
       const readStat = (statPid: number) =>
         fileSystem.readFileString(`/proc/${statPid}/stat`).pipe(
           Effect.map(parseProcStat),
           Effect.orElseSucceed(() => null),
         );
-      const stat = yield* readStat(pid);
-      const leader = stat === null || stat.group === pid ? stat : yield* readStat(stat.group);
-      return [
-        pid,
-        {
-          threadId: environ.threadId,
+      const readAgentCli = Effect.fnUntraced(function* (cliPid: number) {
+        const stat = yield* readStat(cliPid);
+        const leader = stat === null || stat.group === cliPid ? stat : yield* readStat(stat.group);
+        return {
+          stat,
           isAgentCli:
             isServerSpawnedChild(stat?.parent ?? null, process.pid, launcherPid) ||
             isServerSpawnedChild(leader?.parent ?? null, process.pid, launcherPid),
-        },
-        environ.portless,
+        };
+      });
+      const { stat, isAgentCli } = yield* readAgentCli(pid);
+      const startedByAgentCli =
+        !isAgentCli && stat?.group === pid && hasProcEnvironMcpServer(environ)
+          ? (yield* readAgentCli(stat.parent)).isAgentCli
+          : false;
+      return [
+        pid,
+        { threadId, isAgentCli: isAgentCli || startedByAgentCli },
+        portless,
       ] as const;
     });
     const readPsListeners = Effect.fnUntraced(function* () {
@@ -735,25 +759,54 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
         (yield* ps(["-E", "-ww", "-o", "pid=,ppid=,pgid=,command=", "-p", unread.join(",")]))
           .stdout,
       );
-      const leaders = [
+      const readParents = (pids: ReadonlyArray<number>) =>
+        pids.length === 0
+          ? Effect.succeed(new Map<number, number>())
+          : ps(["-o", "pid=,ppid=", "-p", pids.join(",")]).pipe(
+              Effect.map((result) => parsePsParents(result.stdout)),
+              Effect.orElseSucceed(() => new Map<number, number>()),
+            );
+      const leaderParents = yield* readParents([
         ...new Set(
           [...rows.values()].flatMap(({ group, threadId }) =>
             threadId === null || rows.has(group) ? [] : [group],
           ),
         ),
-      ];
-      const leaderParents =
-        leaders.length === 0
-          ? new Map<number, number>()
-          : yield* ps(["-o", "pid=,ppid=", "-p", leaders.join(",")]).pipe(
-              Effect.map((result) => parsePsParents(result.stdout)),
-              Effect.orElseSucceed(() => new Map<number, number>()),
-            );
+      ]);
       const leaderParent = (group: number) =>
         rows.get(group)?.parent ?? leaderParents.get(group) ?? null;
+      const starterPids = [
+        ...new Set(
+          [...rows].flatMap(([pid, { parent, group, threadId, mcpServer }]) =>
+            threadId !== null && mcpServer && group === pid ? parent : [],
+          ),
+        ),
+      ];
+      const starters =
+        starterPids.length === 0
+          ? new Map<number, ProcessTableRow>()
+          : yield* ps(["-o", "pid=,ppid=,pgid=", "-p", starterPids.join(",")]).pipe(
+              Effect.map((result) => parseProcessTable(result.stdout)),
+              Effect.orElseSucceed(() => new Map<number, ProcessTableRow>()),
+            );
+      const starterLeaderParents = yield* readParents([
+        ...new Set([...starters.values()].flatMap((row) => (row.pgid === row.pid ? [] : row.pgid))),
+      ]);
+      const startedByAgentCli = (parent: number) => {
+        const starter = starters.get(parent);
+        return (
+          starter !== undefined &&
+          (isServerSpawnedChild(starter.ppid, process.pid, launcherPid) ||
+            isServerSpawnedChild(
+              starterLeaderParents.get(starter.pgid) ?? null,
+              process.pid,
+              launcherPid,
+            ))
+        );
+      };
       return {
         threads: new Map<number, AgentListener | null>(
-          [...rows].map(([pid, { parent, group, threadId }]) => [
+          [...rows].map(([pid, { parent, group, threadId, mcpServer }]) => [
             pid,
             threadId === null
               ? null
@@ -761,12 +814,50 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
                   threadId,
                   isAgentCli:
                     isServerSpawnedChild(parent, process.pid, launcherPid) ||
-                    isServerSpawnedChild(leaderParent(group), process.pid, launcherPid),
+                    isServerSpawnedChild(leaderParent(group), process.pid, launcherPid) ||
+                    (mcpServer && group === pid && startedByAgentCli(parent)),
                 },
           ]),
         ),
         portlessUrls: new Map([...rows].map(([pid, { portless }]) => [pid, portless] as const)),
       };
+    });
+    const readWindowsMcpServers = Effect.fnUntraced(function* (
+      processes: ReadonlyMap<number, WindowsProcessEnvironment.WindowsProcessEnvironment>,
+    ) {
+      const readMarks = (markPids: ReadonlyArray<number>) =>
+        WindowsProcessEnvironment.queryWindowsProcessEnvironments(
+          processRunner,
+          hostEnvironment,
+          markPids,
+          AGENT_MCP_SERVER_ENV,
+        ).pipe(
+          Effect.map((marks) => marks ?? new Map<number, never>()),
+          Effect.orElseSucceed(() => new Map<number, never>()),
+        );
+      const marked = yield* readMarks(
+        [...processes].flatMap(([pid, { value }]) => (value ? [pid] : [])),
+      );
+      // Each marked listener's nearest ancestor not yet read. A dev server's parent is marked too,
+      // and one that exited cannot be read, so neither is taken for the MCP server.
+      let ancestors = new Map(
+        [...marked].flatMap(([pid, { parentPid, value }]) =>
+          value === null ? [] : [[pid, parentPid] as const],
+        ),
+      );
+      const mcpServers = new Set<number>();
+      for (let depth = 0; depth < WINDOWS_AGENT_CLI_ANCESTORS && ancestors.size > 0; depth += 1) {
+        const rows = yield* readMarks([...new Set(ancestors.values())]);
+        const next = new Map<number, number>();
+        for (const [pid, ancestor] of ancestors) {
+          const row = rows.get(ancestor);
+          if (row === undefined || row.value !== null) continue;
+          if (isServerSpawnedChild(row.parentPid, process.pid, launcherPid)) mcpServers.add(pid);
+          else next.set(pid, row.parentPid);
+        }
+        ancestors = next;
+      }
+      return mcpServers;
     });
     const readWindowsListeners = WindowsProcessEnvironment.queryWindowsProcessEnvironments(
       processRunner,
@@ -774,8 +865,14 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
       unread,
       AGENT_THREAD_ENV,
     ).pipe(
-      Effect.map((processes) =>
-        processes === null ? null : windowsAgentListeners(processes, process.pid, launcherPid),
+      Effect.flatMap((processes) =>
+        processes === null
+          ? Effect.succeed(null)
+          : readWindowsMcpServers(processes).pipe(
+              Effect.map((mcpServers) =>
+                windowsAgentListeners(processes, mcpServers, process.pid, launcherPid),
+              ),
+            ),
       ),
       Effect.orElseSucceed(() => null),
       Effect.map((listeners) => {
