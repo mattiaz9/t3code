@@ -741,11 +741,7 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
         !isAgentCli && stat?.group === pid && hasProcEnvironMcpServer(environ)
           ? (yield* readAgentCli(stat.parent)).isAgentCli
           : false;
-      return [
-        pid,
-        { threadId, isAgentCli: isAgentCli || startedByAgentCli },
-        portless,
-      ] as const;
+      return [pid, { threadId, isAgentCli: isAgentCli || startedByAgentCli }, portless] as const;
     });
     const readPsListeners = Effect.fnUntraced(function* () {
       const ps = (args: ReadonlyArray<string>) =>
