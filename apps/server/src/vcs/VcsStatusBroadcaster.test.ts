@@ -1381,7 +1381,7 @@ describe("VcsStatusBroadcaster", () => {
         Stream.runForEach((event) => {
           if (event._tag === "snapshot") return Deferred.succeed(subscribed, undefined);
           updates.push(event._tag);
-          return updates.length === 4 ? Deferred.succeed(receivedUpdates, undefined) : Effect.void;
+          return updates.length === 6 ? Deferred.succeed(receivedUpdates, undefined) : Effect.void;
         }),
         Effect.forkScoped,
       );
@@ -1425,7 +1425,15 @@ describe("VcsStatusBroadcaster", () => {
       assert.deepStrictEqual(
         updates,
         // The first refresh adds the totals this palette-style subscription skipped.
-        ["localUpdated", "remoteUpdated", "remoteUpdated", "localUpdated"],
+        // Each explicit refresh also republishes remote status when the counts are unchanged.
+        [
+          "localUpdated",
+          "remoteUpdated",
+          "remoteUpdated",
+          "remoteUpdated",
+          "remoteUpdated",
+          "localUpdated",
+        ],
       );
 
       state.localStatusCalls = 0;
