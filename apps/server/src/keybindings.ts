@@ -652,11 +652,16 @@ const make = Effect.gen(function* () {
           (late) => late.replaceAlongsideWith && defaultsToAppend.includes(late.rule),
         );
         // With no issues every entry decoded, so the written-back raw entries line up by index.
-        const updatedConfig = customConfig.map(
-          (entry, index) =>
-            appendedReplacements.find((late) => isSameKeybindingRule(entry, late.alongside))
-              ?.replaceAlongsideWith ?? runtimeConfig.entries[index],
-        );
+        // A migration may already have rewritten a rule; keep that chord, not the raw one.
+        const updatedConfig = customConfig.map((entry, index) => {
+          const replacement = appendedReplacements.find((late) =>
+            isSameKeybindingRule(entry, late.alongside),
+          )?.replaceAlongsideWith;
+          if (replacement) return replacement;
+          const original = runtimeConfig.keybindings[index];
+          if (original !== undefined && !isSameKeybindingRule(entry, original)) return entry;
+          return runtimeConfig.entries[index];
+        });
         yield* writeConfigAtomically([...defaultsToAppend, ...updatedConfig]);
       } else if (replacedDefaults) {
         yield* writeConfigAtomically(customConfig);
