@@ -1377,6 +1377,18 @@ describe("usage gauge windows", () => {
         windows: [gauge("session", 10), gauge("go_weekly", 20)],
       }).map((entry) => entry.id),
     ).toEqual(["session"]);
+    expect(
+      usageGaugeWindows({
+        driver: ProviderDriverKind.make("claudeAgent"),
+        model: "claude-fable-5",
+        windows: [
+          gauge("five_hour", 10),
+          gauge("seven_day", 20),
+          gauge("seven_day_fable", 30),
+          gauge("seven_day_opus", 40),
+        ],
+      }).map((entry) => entry.id),
+    ).toEqual(["five_hour", "seven_day", "seven_day_fable"]);
   });
 });
 

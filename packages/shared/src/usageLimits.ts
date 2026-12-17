@@ -244,6 +244,8 @@ function gaugeWindowApplies(
   }
   // Grok Build's two plan pools both stay visible. The selected model does not pick one.
   if (driver === "cursor") return true;
+  // A Claude weekly window named for one model does not apply to the others.
+  if (!windowLimitsModel(window, model ?? null)) return false;
   if (driver === "antigravity" && model !== undefined) {
     const family = model.match(/^(gemini|claude|gpt)-/)?.[1];
     const pool = window.id.match(/^(gemini|3p)-/)?.[1];

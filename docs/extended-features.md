@@ -314,6 +314,8 @@ same account.
 ### Invariants to keep when merging
 
 - Grok Build keeps both plan pools and hides the overall total when both are present.
+- A Claude weekly window named for one model (`seven_day_<model>`) shows only when the
+  selected model matches it. `windowLimitsModel` is that check.
 - The gauges show remaining percent, including when Settings is set to show used on the
   Usage page.
 - Desktop uses this web composer. Mobile and Nitro do not have the rings.
