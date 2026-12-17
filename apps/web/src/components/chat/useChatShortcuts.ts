@@ -224,10 +224,11 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     }
     if (!input.enabled || isCommandPaletteOpen(view)) return;
     const inSideChatPane = sideChatOwnerFor(event.target) !== null;
-    if (!inSideChatPane && handleFindShortcut(event)) return;
+    const composerVisible = input.composerVisible !== false;
+    // Browser and Code cover the chat, so thread find must not take the preview's find chord.
+    if (!inSideChatPane && composerVisible && handleFindShortcut(event)) return;
     const terminalFocusOwner = getTerminalFocusOwner(doc);
     if (event.defaultPrevented && terminalFocusOwner === null) return;
-    const composerVisible = input.composerVisible !== false;
     let cachedShortcutContext: ReturnType<ChatShortcutsInput["getShortcutContext"]> | undefined;
     const getShortcutContext = () => {
       if (cachedShortcutContext === undefined) {
