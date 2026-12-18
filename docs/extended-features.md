@@ -113,9 +113,11 @@ records source locations.
 - `workspaceView.next` and `workspaceView.previous` stay outside that gate. They switch views from
   Chat, Browser, and Code, including when the desktop preview forwards them. So do
   `workspaceView.chat`, `workspaceView.browser`, and `workspaceView.code`.
-- `thread.recent.next` and `thread.recent.previous` stay unbound by default. Upstream binds them
-  to `Ctrl+Tab` and `Ctrl+Shift+Tab` when `isDesktop`, and the last matching rule wins, so those
-  defaults would take the workspace-view chords. The commands stay in the keybinding list.
+- `thread.recent.next` and `thread.recent.previous` stay unbound by default. Upstream binds
+  `thread.next` and `thread.previous` to `Ctrl+Tab` and `Ctrl+Shift+Tab` when `isDesktop`, and
+  the last matching rule wins, so those defaults would take the workspace-view chords. Leave
+  both pairs out of the defaults, and do not migrate a saved `thread.recent` Ctrl+Tab rule onto
+  `thread.next`. The commands stay in the keybinding list.
 - Locate opens files in the folder `ChatView` already gives the Code view (`workspaceRoot` on
   `PreviewPanel`). A draft, and a thread whose detail loaded before its shell, are absent from
   the shell atom; reading only that atom reports that the thread has no folder.
