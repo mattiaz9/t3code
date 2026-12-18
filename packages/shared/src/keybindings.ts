@@ -168,8 +168,8 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+]", command: "thread.next" },
   { key: "cmd+shift+[", command: "terminal.previous", when: "terminalFocus && isMac" },
   { key: "cmd+shift+]", command: "terminal.next", when: "terminalFocus && isMac" },
-  // Ctrl+Tab and Ctrl+Shift+Tab belong to workspaceView. Upstream binds recent threads
-  // to those chords on desktop, and the later rule would win.
+  // Ctrl+Tab and Ctrl+Shift+Tab belong to workspaceView. Upstream binds thread.next
+  // and thread.previous to those chords on desktop, and the later rule would win.
   { key: "mod+shift+c", command: "thread.copyReference", when: "!terminalFocus" },
   { key: "mod+shift+s", command: "thread.settle", when: "!terminalFocus" },
   { key: "mod+shift+p", command: "thread.pin", when: "!terminalFocus" },
