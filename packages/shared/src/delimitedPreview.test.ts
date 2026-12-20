@@ -105,6 +105,25 @@ describe("delimited file previews", () => {
     expect(detector.push("\r\nItem;Qty;Price\r\n")).toBe(";");
     expect(parseDelimitedPreview('"sep=;",price\nTea,2', ",").rows[1]).toEqual(["Tea", "2"]);
   });
+  it("recognizes a sep=; directive in any letter case", () => {
+    const unquoted = createCsvPreviewDetector();
+    expect(unquoted.push("\ufeffSeP")).toBeUndefined();
+    expect(unquoted.push("=;\r")).toBe(";");
+    expect(createCsvPreviewDetector().push('"SEP=;"\nItem;Qty')).toBe(";");
+  });
+  it("keeps a proven quoted delimiter when a truncated preview ends early", () => {
+    expect(
+      parseDelimitedPreview('Mass, kg;"Notes"\n5;very long truncated cell', ",", {
+        inputComplete: false,
+      }).rows,
+    ).toEqual([
+      ["Mass, kg", "Notes"],
+      ["5", "very long truncated cell"],
+    ]);
+    const truncatedHeader = createCsvPreviewDetector();
+    expect(truncatedHeader.push('a,b;"c;d";still_in_header')).toBeUndefined();
+    expect(truncatedHeader.finish(false)).toBe(";");
+  });
   it("bounds rows, columns and cell length and reports partial content", () => {
     const table = parseDelimitedPreview(
       Array.from({ length: 101 }, () =>
