@@ -125,7 +125,8 @@ function ThreadServersList(props: ThreadServersPanelProps) {
     if (event.button > 1) return;
     const openUrl = serverUrlForPreview(
       server,
-      locality === "local" || !tunnelsEnvironmentLoopback(environment?.entry.target),
+      locality === "local" ||
+        !tunnelsEnvironmentLoopback(readEnvironment(props.environmentId)?.entry.target),
     );
     // Like links: modified and middle clicks go to the system browser.
     if (event.metaKey || event.ctrlKey || event.button === 1) {
