@@ -153,16 +153,19 @@ still honours `T3CODE_DESKTOP_UPDATE_REPOSITORY` and falls back to `GITHUB_REPOS
 
 ## Product analytics off in fork builds
 
-Upstream sends product analytics to its own PostHog by default. Building with
+Upstream sends product analytics by default. Building with
 `T3CODE_TELEMETRY_ENABLED=false` bakes "off" into the server bundle as the default. Setting
 `T3CODE_TELEMETRY_ENABLED=true` when the app runs still turns analytics on. `release/build.txt`
 sets the variable. So do the `build_bundle` job in `release-fork.yml` and the CLI
 single-executable step in `release-desktop.yml`, which bundles the server again.
 
 When merging, keep `__T3CODE_BUILD_TELEMETRY_ENABLED__` in `apps/server/vite.config.ts`, the
-`buildTelemetryEnabled` export in `apps/server/src/config.ts`, its use in `enabledByDefault` in
-`apps/server/src/telemetry/AnalyticsService.ts`, and the variable in both workflows. If upstream
-adds another step that bundles the server, set the variable there too.
+`buildTelemetryEnabled` and `telemetryTierForBuild` exports in `apps/server/src/config.ts`,
+their use in `apps/server/src/telemetry/AnalyticsService.ts` and
+`apps/server/src/cloud/relayTracing.ts`, and the variable in both workflows. A saved tier
+applies only after the user chooses one (`telemetryTierUpdatedAt`). Runtime
+`T3CODE_TELEMETRY_ENABLED=true` still turns analytics on. If upstream adds another step that
+bundles the server, set the variable there too.
 
 ## Fork releases (stable and nightly)
 

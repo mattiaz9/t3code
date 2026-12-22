@@ -8,7 +8,7 @@ import * as Path from "effect/Path";
 import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import type { OtlpEndpointSource } from "@t3tools/contracts";
+import type { OtlpEndpointSource, TelemetryTier } from "@t3tools/contracts";
 import { sweepStalePendingAttachments } from "./attachmentStore.ts";
 import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
 import {
@@ -30,6 +30,12 @@ export const telemetryChannel: ReleaseChannel =
 declare const __T3CODE_BUILD_TELEMETRY_ENABLED__: boolean | undefined;
 export const buildTelemetryEnabled =
   typeof __T3CODE_BUILD_TELEMETRY_ENABLED__ === "undefined" || __T3CODE_BUILD_TELEMETRY_ENABLED__;
+
+/** Fork builds bake analytics off until the user chooses a tier. */
+export const telemetryTierForBuild = (
+  savedTier: TelemetryTier | undefined,
+  explicitChoice: boolean,
+): TelemetryTier | undefined => (buildTelemetryEnabled || explicitChoice ? savedTier : "off");
 
 export const DEFAULT_PORT = 3773;
 

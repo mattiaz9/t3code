@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
+import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { resolveRelayClientTracingConfig } from "./publicConfig.ts";
@@ -39,18 +40,38 @@ const followSavedTier = Effect.fn("RelayTracing.followSavedTier")(function* (
   const changes = yield* settings.subscribeChanges;
   set(
     yield* settings.getSettings.pipe(
-      Effect.map((saved) => saved.telemetryTier),
+      Effect.map(
+        (saved) =>
+          ServerConfig.telemetryTierForBuild(
+            saved.telemetryTier,
+            saved.telemetryTierUpdatedAt != null,
+          ) ?? "off",
+      ),
       Effect.orElseSucceed((): TelemetryTier => "off"),
     ),
   );
-  yield* Stream.runForEach(changes, (saved) => Effect.sync(() => set(saved.telemetryTier))).pipe(
-    Effect.forkScoped,
-  );
+  yield* Stream.runForEach(changes, (saved) =>
+    Effect.sync(() =>
+      set(
+        ServerConfig.telemetryTierForBuild(
+          saved.telemetryTier,
+          saved.telemetryTierUpdatedAt != null,
+        ) ?? "off",
+      ),
+    ),
+  ).pipe(Effect.forkScoped);
 });
 
 /** For one-shot CLI commands, which run without the settings service. */
 const readSavedTier = (set: (tier: TelemetryTier) => void) =>
-  Effect.map(ServerSettings.readServerSettingsFromDisk, (saved) => set(saved.telemetryTier));
+  Effect.map(ServerSettings.readServerSettingsFromDisk, (saved) =>
+    set(
+      ServerConfig.telemetryTierForBuild(
+        saved.telemetryTier,
+        saved.telemetryTierUpdatedAt != null,
+      ) ?? "off",
+    ),
+  );
 
 /** Relay traces leave the machine for T3 Connect, so a policy or the `off` tier stops them. */
 export const relayLayer = <E, R>(

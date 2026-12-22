@@ -224,10 +224,18 @@ export const make = Effect.gen(function* () {
   const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
   // A saved choice that cannot be read never turns telemetry on.
   const readSavedTier = Option.match(settings, {
-    onNone: () => Effect.succeed<TelemetryTier | undefined>(undefined),
+    onNone: () =>
+      Effect.succeed<TelemetryTier | undefined>(
+        ServerConfig.telemetryTierForBuild(undefined, false),
+      ),
     onSome: (service) =>
       service.getSettings.pipe(
-        Effect.map((saved): TelemetryTier | undefined => saved.telemetryTier),
+        Effect.map((saved): TelemetryTier | undefined =>
+          ServerConfig.telemetryTierForBuild(
+            saved.telemetryTier,
+            saved.telemetryTierUpdatedAt != null,
+          ),
+        ),
         Effect.orElseSucceed((): TelemetryTier => "off"),
       ),
   });
