@@ -238,14 +238,15 @@ export function beginNewChat(): void {
           projectId: ProjectId.make(remembered.projectId),
         }
       : previous;
-  appAtomRegistry.set(newChatDraftAtom, {
+  const draft = {
     ...freshDraft(),
     ...readNewChatSeed({
       environmentId: seed?.environmentId ?? null,
       projectId: seed?.projectId ?? null,
     }),
-  });
-  if (seed !== undefined) fetchSelectedProject(seed.environmentId, seed.projectId);
+  };
+  appAtomRegistry.set(newChatDraftAtom, draft);
+  fetchSelectedProject(draft.environmentId, draft.projectId);
 }
 
 /** Opens a draft on the pull request's project, to run in the PR's worktree. */
