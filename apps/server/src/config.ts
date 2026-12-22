@@ -28,7 +28,7 @@ export const telemetryChannel: ReleaseChannel =
   typeof __T3CODE_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __T3CODE_TELEMETRY_CHANNEL__;
 
 declare const __T3CODE_BUILD_TELEMETRY_ENABLED__: boolean | undefined;
-export const buildTelemetryEnabled =
+const buildTelemetryEnabled =
   typeof __T3CODE_BUILD_TELEMETRY_ENABLED__ === "undefined" || __T3CODE_BUILD_TELEMETRY_ENABLED__;
 
 /** Fork builds bake analytics off until the user chooses a tier. */

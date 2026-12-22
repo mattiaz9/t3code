@@ -1,4 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ThreadId, type ProjectSearchEntriesResult } from "@t3tools/contracts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -42,7 +43,7 @@ vi.mock(import("../../state/projects"), async (original) => {
 });
 
 import { render } from "../../../test/render";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { useWorkspaceViewStore } from "../../workspaceViewStore";
 import { ProjectFilePicker } from "./ProjectFilePicker";
 
 function searchAtom(query: string) {
@@ -82,7 +83,7 @@ describe("useProjectFilePickerQuery", () => {
       { router: false },
     );
     using openFile = vi
-      .spyOn(useRightPanelStore.getState(), "openFile")
+      .spyOn(useWorkspaceViewStore.getState(), "openCodeFile")
       .mockImplementation(() => {});
 
     await vi.waitFor(() => expect(searches.requested).toContain(""));
@@ -115,7 +116,10 @@ describe("useProjectFilePickerQuery", () => {
       .toHaveAttribute("data-active", "true");
 
     await userEvent.keyboard("{Enter}");
-    expect(openFile).toHaveBeenCalledExactlyOnceWith(activeThreadRef, "src/delta.ts");
+    expect(openFile).toHaveBeenCalledExactlyOnceWith(
+      scopedThreadKey(activeThreadRef),
+      "src/delta.ts",
+    );
     expect(setOpen).toHaveBeenCalledWith(false);
   });
 });

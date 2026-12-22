@@ -159,13 +159,12 @@ Upstream sends product analytics by default. Building with
 sets the variable. So do the `build_bundle` job in `release-fork.yml` and the CLI
 single-executable step in `release-desktop.yml`, which bundles the server again.
 
-When merging, keep `__T3CODE_BUILD_TELEMETRY_ENABLED__` in `apps/server/vite.config.ts`, the
-`buildTelemetryEnabled` and `telemetryTierForBuild` exports in `apps/server/src/config.ts`,
-their use in `apps/server/src/telemetry/AnalyticsService.ts` and
-`apps/server/src/cloud/relayTracing.ts`, and the variable in both workflows. A saved tier
-applies only after the user chooses one (`telemetryTierUpdatedAt`). Runtime
-`T3CODE_TELEMETRY_ENABLED=true` still turns analytics on. If upstream adds another step that
-bundles the server, set the variable there too.
+When merging, keep `__T3CODE_BUILD_TELEMETRY_ENABLED__` in `apps/server/vite.config.ts`,
+`telemetryTierForBuild` in `apps/server/src/config.ts`, its use in
+`apps/server/src/telemetry/AnalyticsService.ts` and `apps/server/src/cloud/relayTracing.ts`,
+and the variable in both workflows. A saved tier applies only after the user chooses one
+(`telemetryTierUpdatedAt`). Runtime `T3CODE_TELEMETRY_ENABLED=true` still turns analytics on.
+If upstream adds another step that bundles the server, set the variable there too.
 
 ## Fork releases (stable and nightly)
 
