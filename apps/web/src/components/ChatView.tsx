@@ -1316,6 +1316,9 @@ export default function ChatView(props: ChatViewProps) {
     selectWorkspaceView(state.viewByThreadKey, activeThreadKey),
   );
   const workspaceView = embedded ? "chat" : storedWorkspaceView;
+  const codeWorkbenchMounted = useWorkspaceViewStore((state) =>
+    activeThreadKey === null ? false : state.codeOpenedByThreadKey[activeThreadKey] === true,
+  );
   const setWorkspaceViewStable = useStableCallback((view: WorkspaceView) => {
     if (activeThreadKey !== null) useWorkspaceViewStore.getState().setView(activeThreadKey, view);
   });
@@ -4939,13 +4942,23 @@ export default function ChatView(props: ChatViewProps) {
             />
           </div>
         )}
-        {workspaceView !== "chat" && activeThreadRef && activeThreadKey ? (
-          // The chat body stays mounted but invisible, so the timeline, composer and
-          // terminals keep their state and sizes. No z-index: a stacking context here
-          // would sit above the root-level hosted webview (z-30) and hide the page.
-          <div className="absolute inset-x-0 top-(--workspace-topbar-height) bottom-0 flex min-h-0 min-w-0 flex-col bg-background">
+        {(workspaceView !== "chat" || codeWorkbenchMounted) &&
+        activeThreadRef &&
+        activeThreadKey ? (
+          // Chat stays mounted underneath. After the first Code visit the workbench
+          // stays mounted too: moving its extension-host iframe reloads and kills it.
+          // No z-index: a stacking context here would hide the hosted webview.
+          <div
+            className={
+              workspaceView === "chat"
+                ? "hidden"
+                : "absolute inset-x-0 top-(--workspace-topbar-height) bottom-0 flex min-h-0 min-w-0 flex-col bg-background"
+            }
+            aria-hidden={workspaceView === "chat"}
+          >
             <WorkspaceViewContent
               view={workspaceView}
+              keepCodeMounted={codeWorkbenchMounted}
               threadRef={activeThreadRef}
               threadKey={activeThreadKey}
               environmentId={activeThread.environmentId}

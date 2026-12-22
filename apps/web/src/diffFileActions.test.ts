@@ -37,6 +37,7 @@ describe("openDiffFilePrimaryAction", () => {
     expect(selectWorkspaceView(workspace.viewByThreadKey, threadKey)).toBe("code");
     expect(selectCodeViewLocation(workspace.codeLocationByThreadKey, threadKey)).toEqual({
       relativePath: "Dockerfile",
+      revealRequestId: 1,
     });
     expect(
       selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, THREAD_REF),

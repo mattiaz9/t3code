@@ -126,7 +126,8 @@
         "test/browserSetup.ts",
       ],
       // Vite prebundles this package from an optimizeDeps string, not an import.
-      "ignoreDependencies": ["@clerk/clerk-js"],
+      // monaco-editor is the Codingame alias that remaps the editor API for the VS Code workbench.
+      "ignoreDependencies": ["@clerk/clerk-js", "monaco-editor"],
       // UI component modules are copied and adapted as cohesive sets. Keep their
       // named subcomponents even before they have callers; the file audit still
       // reports an entire component module when nothing imports it.

@@ -40,6 +40,7 @@ describe("openCodeFile", () => {
     expect(selectWorkspaceView(state.viewByThreadKey, "env:thread")).toBe("code");
     expect(selectCodeViewLocation(state.codeLocationByThreadKey, "env:thread")).toEqual({
       relativePath: "src/app.ts",
+      revealRequestId: 1,
     });
   });
 

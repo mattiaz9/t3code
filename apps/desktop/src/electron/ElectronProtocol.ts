@@ -77,6 +77,8 @@ function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInpu
   const scriptSources = [
     "'self'",
     "'unsafe-inline'",
+    // VS Code's web extension host loads extension code with `new Function`.
+    "'unsafe-eval'",
     "'wasm-unsafe-eval'",
     ...(clerkOrigin ? [clerkOrigin] : []),
     "https://challenges.cloudflare.com",
@@ -84,7 +86,18 @@ function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInpu
 
   // User-configured environment origins are unknown here, so allow supported network schemes.
   // GLTFLoader fetches embedded textures through blob URLs.
-  const connectSources = ["'self'", "blob:", "http:", "https:", "ws:", "wss:"];
+  // The Code tab workbench reads extension themes and grammars from extension-file URLs.
+  // Vite inlines small theme includes and grammars as data: URLs, and fetch() needs connect-src.
+  const connectSources = [
+    "'self'",
+    "blob:",
+    "data:",
+    "extension-file:",
+    "http:",
+    "https:",
+    "ws:",
+    "wss:",
+  ];
 
   return [
     "default-src 'self'",

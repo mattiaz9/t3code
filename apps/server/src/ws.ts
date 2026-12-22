@@ -280,6 +280,8 @@ import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalW
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
+import * as VsCodeEditor from "./vscode/VsCodeEditor.ts";
+import * as LanguageServers from "./vscode/LanguageServers.ts";
 import { readWorkflowScript } from "./orchestration-v2/workflowScriptQuery.ts";
 import * as WorkspacePaths from "./workspace/WorkspacePaths.ts";
 import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
@@ -3525,6 +3527,8 @@ const layerWsRpc = (
         const layoutCommandApprovalWrites =
           yield* LayoutCommandApprovalWrites.LayoutCommandApprovalWrites;
         const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
+        const vscodeEditor = yield* VsCodeEditor.VsCodeEditor;
+        const languageServers = yield* LanguageServers.LanguageServers;
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
         const sourceControlDiscovery = yield* SourceControlDiscovery.SourceControlDiscovery;
@@ -4745,6 +4749,19 @@ const layerWsRpc = (
                   }),
               ),
             ),
+          [WS_METHODS.vscodeReadUserSettings]: () => vscodeEditor.readUserSettings(),
+          [WS_METHODS.vscodeWriteUserSettings]: (input) => vscodeEditor.writeUserSettings(input),
+          [WS_METHODS.vscodeStat]: (input) => vscodeEditor.stat(input),
+          [WS_METHODS.vscodeReadFile]: (input) => vscodeEditor.readFile(input),
+          [WS_METHODS.vscodeWriteFile]: (input) =>
+            vscodeEditor.writeFile(input).pipe(Effect.as({ ok: true as const })),
+          [WS_METHODS.vscodeMkdir]: (input) =>
+            vscodeEditor.mkdir(input).pipe(Effect.as({ ok: true as const })),
+          [WS_METHODS.vscodeDelete]: (input) =>
+            vscodeEditor.delete(input).pipe(Effect.as({ ok: true as const })),
+          [WS_METHODS.vscodeRename]: (input) =>
+            vscodeEditor.rename(input).pipe(Effect.as({ ok: true as const })),
+          [WS_METHODS.vscodeListLanguageServers]: (input) => languageServers.list(input),
           [WS_METHODS.projectsMutate]: (mutation) =>
             startup.enqueueCommand(mutateProject(mutation)).pipe(
               Effect.mapError(
