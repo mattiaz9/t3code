@@ -557,6 +557,7 @@ it("opens a tool call diff expanded and uses the path its agent recorded", async
     expect(selectWorkspaceView(workspace.viewByThreadKey, threadKey)).toBe("code");
     expect(selectCodeViewLocation(workspace.codeLocationByThreadKey, threadKey)).toEqual({
       relativePath: "src/a.ts",
+      revealRequestId: 1,
     });
     expect(
       selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, context.threadRef),

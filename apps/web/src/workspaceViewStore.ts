@@ -37,6 +37,7 @@ const ROOT_CODE_VIEW_LOCATION: CodeViewLocation = { relativePath: null };
 
 interface WorkspaceViewStoreState {
   readonly viewByThreadKey: Readonly<Record<string, WorkspaceView>>;
+  readonly codeOpenedByThreadKey: Readonly<Record<string, true>>;
   readonly codeLocationByThreadKey: Readonly<Record<string, CodeViewLocation>>;
   readonly setView: (threadKey: string, view: WorkspaceView) => void;
   readonly openCodeFile: (
@@ -53,13 +54,22 @@ interface WorkspaceViewStoreState {
 
 export const useWorkspaceViewStore = create<WorkspaceViewStoreState>()((set) => ({
   viewByThreadKey: {},
+  codeOpenedByThreadKey: {},
   codeLocationByThreadKey: {},
   setView: (threadKey, view) =>
-    set((state) =>
-      (state.viewByThreadKey[threadKey] ?? "chat") === view
-        ? state
-        : { viewByThreadKey: { ...state.viewByThreadKey, [threadKey]: view } },
-    ),
+    set((state) => {
+      const sameView = (state.viewByThreadKey[threadKey] ?? "chat") === view;
+      const alreadyOpened = view !== "code" || state.codeOpenedByThreadKey[threadKey] === true;
+      if (sameView && alreadyOpened) return state;
+      return {
+        ...(sameView ? {} : { viewByThreadKey: { ...state.viewByThreadKey, [threadKey]: view } }),
+        ...(view === "code" && !alreadyOpened
+          ? {
+              codeOpenedByThreadKey: { ...state.codeOpenedByThreadKey, [threadKey]: true as const },
+            }
+          : {}),
+      };
+    }),
   openCodeFile: (threadKey, relativePath, position) =>
     set((state) => {
       const line =
@@ -78,16 +88,21 @@ export const useWorkspaceViewStore = create<WorkspaceViewStoreState>()((set) => 
         ...(state.viewByThreadKey[threadKey] === "code"
           ? {}
           : { viewByThreadKey: { ...state.viewByThreadKey, [threadKey]: "code" as const } }),
+        ...(state.codeOpenedByThreadKey[threadKey] === true
+          ? {}
+          : {
+              codeOpenedByThreadKey: { ...state.codeOpenedByThreadKey, [threadKey]: true as const },
+            }),
         codeLocationByThreadKey: {
           ...state.codeLocationByThreadKey,
           [threadKey]: {
             relativePath,
+            revealRequestId: (current?.revealRequestId ?? 0) + 1,
             ...(line === null
               ? {}
               : {
                   revealLine: line,
                   revealColumn: column,
-                  revealRequestId: (current?.revealRequestId ?? 0) + 1,
                 }),
           },
         },

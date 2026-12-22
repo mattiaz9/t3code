@@ -823,6 +823,34 @@
           "copyrights": ["Copyright (c) Microsoft Corporation"]
         }
       ]
+    },
+    {
+      "license": "MIT",
+      "repositoryUrl": "https://github.com/CodinGame/monaco-vscode-api",
+      "sourceUrl": "https://github.com/CodinGame/monaco-vscode-api",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) 2022 CodinGame"]
+        },
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) 2015 - present Microsoft Corporation"],
+          "preamble": [
+            "These packages include VS Code sources from https://github.com/microsoft/vscode."
+          ]
+        }
+      ]
+    },
+    {
+      "name": "@vscode/l10n",
+      "version": "0.0.18",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/microsoft/vscode-l10n",
+      "generatedNotice": {
+        "licenseId": "MIT",
+        "copyrights": ["Copyright (c) Microsoft Corporation."]
+      }
     }
   ]
 }

@@ -14,8 +14,17 @@ content between three views:
 - **Browser**: the integrated browser fills the content below the header. It shows the thread's
   active browser tab, or the "No preview yet" empty state when the thread has none. The browser
   surface in the right panel's launcher stays as it is.
-- **Code**: the workspace file explorer and file viewer fill the content below the header. The
-  Code tab is disabled for threads without a workspace.
+- **Code**: a Monaco workbench with VS Code extensions fills the content below the header. The
+  Code tab is disabled for threads without a workspace. The workbench supplies the file explorer,
+  editor tabs, extensions, and settings. The right panel file viewer stays the existing preview.
+  User settings live in `vscode/settings.json` under the environment state directory. A workspace
+  `.vscode/settings.json` overrides those. The workbench chrome follows the T3 Code theme. A color
+  theme named in settings colors syntax only. The explorer hides the workspace root folder header.
+  Open VSX icon-theme images load through `/api/open-vsx-unpkg` so SVG file icons still paint.
+  Built-in language features cover TypeScript, JavaScript, JSON, HTML, CSS, and Markdown.
+  Other common languages get TextMate highlighting. The current line uses a light background
+  instead of a border. Desktop CSP allows `unsafe-eval`, `extension-file:`, and `data:`
+  so the extension host can load language features, themes, and grammars.
 
 In the Browser and Code views, the thread details, terminal drawer and right panel are hidden,
 along with their header toggles. Their keyboard shortcuts do nothing: `terminal.*`,
@@ -80,7 +89,9 @@ records source locations.
   the start of each component and skips the inline `data:` maps dev servers serve, so it is only
   a fallback.
 - `apps/web/src/components/chat/WorkspaceView.tsx`: `WorkspaceViewTabs` (header control) and
-  `WorkspaceViewContent` (mounts the lazy `PreviewPanel` or `FilePreviewPanel`).
+  `WorkspaceViewContent` (mounts the lazy `PreviewPanel` or `VsCodeCodeSurface`).
+- `apps/web/src/vscode/`: boots `@codingame/monaco-vscode-api` in the Code tab. Files go through
+  the environment RPCs. There is no VS Code workbench server.
 - `apps/web/src/components/preview/openDiscoveredPort.ts`: a Servers-list click switches to the
   Browser view.
 - `apps/web/src/components/ChatView.tsx`: all wiring; search for `chatViewActive` and

@@ -193,6 +193,23 @@ const browserTestProject = {
   },
 } satisfies TestProjectInlineConfiguration;
 
+function vscodeCssAsStringPlugin(): Plugin {
+  return {
+    name: "t3code:vscode-css-as-string",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      const resolved = await this.resolve(source, importer, options);
+      if (resolved == null) return null;
+      if (
+        resolved.id.match(/node_modules\/(@codingame\/monaco-vscode|vscode|monaco-editor).*\.css$/)
+      ) {
+        return { ...resolved, id: `${resolved.id}?inline` };
+      }
+      return undefined;
+    },
+  };
+}
+
 function resolveDevProxyTarget(
   backendPort: string | undefined,
   backendHost: string | undefined,
@@ -422,6 +439,7 @@ export default defineConfig(({ command, mode }) => {
     assetsInclude: ["**/*.wasm"],
     plugins: [
       bootstrapTitlePlugin(),
+      vscodeCssAsStringPlugin(),
       devCompressionPlugin(),
       desktopFrontendPlugin(),
       chunkCycleGuardPlugin(),
@@ -460,6 +478,8 @@ export default defineConfig(({ command, mode }) => {
         "effect/Array",
         "effect/Order",
         "react-dom/client",
+        "@codingame/monaco-vscode-api",
+        "vscode/localExtensionHost",
       ],
     },
     define: {

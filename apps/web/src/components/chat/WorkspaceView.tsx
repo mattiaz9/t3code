@@ -7,6 +7,7 @@ import type {
   ResolvedKeybindingsConfig,
   ScopedThreadRef,
 } from "@t3tools/contracts";
+import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { msg, useGT, useMessages } from "gt-react";
 import { CodeXmlIcon, GlobeIcon, MessageSquareIcon } from "lucide-react";
 import { lazy, memo, Suspense } from "react";
@@ -26,7 +27,9 @@ import { Toggle, ToggleGroup } from "../ui/toggle-group";
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
 );
-const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const VsCodeCodeSurface = lazy(() =>
+  import("../files/VsCodeCodeSurface").then((module) => ({ default: module.VsCodeCodeSurface })),
+);
 
 const VIEW_OPTIONS = [
   {
@@ -92,7 +95,8 @@ export const WorkspaceViewTabs = memo(function WorkspaceViewTabs(props: {
 
 /** The browser or code view, drawn over the chat body below the header. */
 export function WorkspaceViewContent(props: {
-  readonly view: Exclude<WorkspaceView, "chat">;
+  readonly view: WorkspaceView;
+  readonly keepCodeMounted?: boolean;
   readonly threadRef: ScopedThreadRef;
   readonly threadKey: string;
   readonly environmentId: EnvironmentId;
@@ -117,8 +121,9 @@ export function WorkspaceViewContent(props: {
   const codeLocation = useWorkspaceViewStore((state) =>
     selectCodeViewLocation(state.codeLocationByThreadKey, threadKey),
   );
+  const showCode = props.view === "code" || props.keepCodeMounted === true;
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-workspace-view={props.view}>
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" data-workspace-view={props.view}>
       <Suspense fallback={null}>
         {props.view === "browser" ? (
           <PreviewPanel
@@ -129,43 +134,27 @@ export function WorkspaceViewContent(props: {
             visible
             onSendAnnotation={props.onSendAnnotation}
           />
-        ) : files.workspaceRoot && files.projectName !== null ? (
-          <FilePreviewPanel
-            key={`${props.environmentId}:${files.workspaceRoot}`}
-            environmentId={props.environmentId}
-            cwd={files.workspaceRoot}
-            projectName={files.projectName}
-            projectId={files.projectId}
-            threadRef={props.threadRef}
-            composerDraftTarget={props.composerDraftTarget}
-            keybindings={props.keybindings}
-            availableEditors={files.availableEditors}
-            openInShortcutEnabled
-            relativePath={codeLocation.relativePath}
-            revealLine={codeLocation.revealLine ?? null}
-            revealColumn={codeLocation.revealColumn ?? null}
-            revealRequestId={codeLocation.revealRequestId ?? 0}
-            expansionScope="code"
-            explorerSide="left"
-            pinExplorer
-            explorerOpenStorageKey="t3code.codeViewFileExplorerOpen"
-            explorerWidthStorageKey="t3code.codeViewFileExplorerWidth"
-            onOpenFile={(relativePath) =>
-              useWorkspaceViewStore.getState().openCodeFile(threadKey, relativePath)
-            }
-            onNavigateFolder={(relativePath, folderTrail) =>
-              useWorkspaceViewStore
-                .getState()
-                .navigateCodeFolder(threadKey, relativePath, folderTrail)
-            }
-            folderTrail={codeLocation.folderTrail}
-            onPendingChange={files.onPendingChange}
-            selectedFilePending={
-              codeLocation.relativePath !== null &&
-              files.pendingSurfaceIds.has(`file:${codeLocation.relativePath}`)
-            }
-            workspaceMutationId={props.workspaceMutationId}
-          />
+        ) : null}
+        {showCode && files.workspaceRoot && files.projectName !== null ? (
+          <div
+            className={props.view === "code" ? "flex min-h-0 min-w-0 flex-1 flex-col" : "hidden"}
+            aria-hidden={props.view !== "code"}
+          >
+            <VsCodeCodeSurface
+              key={`${props.environmentId}:${files.workspaceRoot}`}
+              environmentId={props.environmentId}
+              cwd={files.workspaceRoot}
+              visible={props.view === "code"}
+              absolutePath={
+                codeLocation.relativePath
+                  ? resolvePathLinkTarget(codeLocation.relativePath, files.workspaceRoot)
+                  : null
+              }
+              revealLine={codeLocation.revealLine ?? null}
+              revealColumn={codeLocation.revealColumn ?? null}
+              revealRequestId={codeLocation.revealRequestId ?? 0}
+            />
+          </div>
         ) : null}
       </Suspense>
     </div>

@@ -1,0 +1,387 @@
+[data-vscode-host],
+[data-vscode-host] .monaco-workbench {
+  height: 100%;
+  width: 100%;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+[data-vscode-host] .monaco-editor,
+[data-vscode-host] .monaco-editor .monaco-editor-background,
+[data-vscode-host] .monaco-editor .margin {
+  background-color: var(--background);
+}
+
+[data-vscode-host] {
+  --vscode-code-tab-active: var(--input);
+  --vscode-code-tab-hover: color-mix(in srgb, var(--input) 64%, transparent);
+  --vscode-code-line-highlight: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --vscode-code-line-highlight-border: transparent;
+}
+
+[data-vscode-host] .monaco-editor .view-overlays .current-line,
+[data-vscode-host] .monaco-editor .view-overlays .current-line-exact,
+[data-vscode-host] .monaco-editor .margin-view-overlays .current-line-margin,
+[data-vscode-host] .monaco-editor .margin-view-overlays .current-line-exact-margin {
+  border: none !important;
+  background: var(--vscode-code-line-highlight) !important;
+}
+
+[data-vscode-host] .monaco-workbench.modern-ui,
+[data-vscode-host] .monaco-workbench.modern-ui-tabs.modern-ui-connected-editor-tabs.modern-ui {
+  --modern-ui-connected-tab-strip-background: var(--background);
+  --modern-ui-shell-background: var(--background);
+  --modern-ui-editor-title-background: var(--background);
+  --modern-ui-editor-tab-active-background: var(--vscode-code-tab-active);
+  --modern-ui-editor-tab-hover-background: var(--vscode-code-tab-hover);
+  --modern-ui-editor-tab-inactive-background: transparent;
+  --modern-ui-tab-active-background: var(--vscode-code-tab-active);
+  --modern-ui-tab-hover-background: var(--vscode-code-tab-hover);
+  --modern-ui-connected-tab-cap-radius: 8px;
+  --modern-ui-connected-tab-shoulder-radius: 8px;
+  --modern-ui-connected-tab-radius: 8px;
+  --modern-ui-floating-card-margin: 0px;
+  --modern-ui-floating-card-outer-margin: 0px;
+  --modern-ui-floating-card-inner-margin: 0px;
+  --modern-ui-floating-card-statusbar-margin: 0px;
+  --floating-content-inset: 0px;
+}
+
+[data-vscode-host] .monaco-workbench .part.titlebar,
+[data-vscode-host] .monaco-workbench .part.auxiliarybar,
+[data-vscode-host] .monaco-workbench .part.banner,
+[data-vscode-host] .monaco-workbench .split-view-view:has(> .part.titlebar),
+[data-vscode-host] .monaco-workbench .split-view-view:has(> .part.banner) {
+  display: none !important;
+  height: 0 !important;
+}
+
+/* Layout still reserves the 30px titlebar even after the part is hidden. */
+[data-vscode-host]
+  .monaco-workbench
+  .monaco-grid-view
+  > .monaco-split-view2.vertical
+  > .split-view-container
+  > .split-view-view:has(> .monaco-grid-branch-node) {
+  top: 0 !important;
+  height: calc(100% - 28px) !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench
+  .part.sidebar
+  .split-view-view:has(.pane-header[aria-label*="Outline"]) {
+  display: none !important;
+}
+
+[data-vscode-host] .monaco-workbench .explorer-viewlet .pane > .pane-header {
+  display: none !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.sidebar,
+[data-vscode-host] .monaco-workbench .part.editor,
+[data-vscode-host] .monaco-workbench .part.activitybar,
+[data-vscode-host] .monaco-workbench .part.statusbar,
+[data-vscode-host] .monaco-workbench .part.sidebar > .header-or-footer,
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar-container,
+[data-vscode-host] .monaco-workbench .part.editor .title,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-and-actions-container,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container,
+[data-vscode-host] .monaco-workbench .part.editor .editor-actions {
+  background: var(--background) !important;
+  background-color: var(--background) !important;
+}
+
+[data-vscode-host] .monaco-workbench.floating-panels .part.sidebar,
+[data-vscode-host] .monaco-workbench.floating-panels > .monaco-grid-view .part.editor,
+[data-vscode-host] .monaco-workbench.floating-panels .part.editor .content {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-vscode-host] .monaco-workbench.floating-panels .part.sidebar,
+[data-vscode-host] .monaco-workbench.floating-panels > .monaco-grid-view .part.editor {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+[data-vscode-host] .monaco-workbench.floating-panels .part.sidebar {
+  border-right: 1px solid var(--border) !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.sidebar .composite.title {
+  display: none !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.sidebar > .header-or-footer {
+  height: 40px !important;
+  padding: 6px 8px !important;
+  box-sizing: border-box;
+  box-shadow: none !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.sidebar > .content {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar-container,
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar,
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar .monaco-action-bar,
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar .actions-container {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100%;
+  height: 100%;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui-tabs
+  .part.sidebar.pane-composite-part
+  > .header-or-footer
+  > .composite-bar-container
+  > .composite-bar
+  > .monaco-action-bar
+  > .actions-container {
+  gap: 8px !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui
+  .part.sidebar.pane-composite-part
+  > .header-or-footer
+  > .composite-bar-container
+  > .composite-bar
+  > .monaco-action-bar
+  .actions-container
+  .action-item {
+  width: 28px !important;
+  min-width: 28px !important;
+  max-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar .action-item .action-label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  box-sizing: border-box;
+}
+
+[data-vscode-host]
+  .monaco-workbench
+  .part.sidebar
+  .composite-bar
+  .action-item
+  .action-label::before {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 16px !important;
+  transform: translate(-50%, -50%) !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui
+  .part.sidebar.pane-composite-part
+  > .header-or-footer
+  > .composite-bar-container
+  > .composite-bar
+  > .monaco-action-bar
+  .actions-container
+  .action-item.checked {
+  background: var(--vscode-code-tab-active) !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui
+  .part.sidebar.pane-composite-part
+  > .header-or-footer
+  > .composite-bar-container
+  > .composite-bar
+  > .monaco-action-bar
+  .actions-container
+  .action-item:hover {
+  background: var(--vscode-code-tab-hover) !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui
+  .part.sidebar.pane-composite-part
+  > .header-or-footer
+  > .composite-bar-container
+  > .composite-bar
+  > .monaco-action-bar
+  .actions-container
+  .action-item.checked:hover {
+  background: var(--vscode-code-tab-active) !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench
+  .part.sidebar
+  .composite-bar
+  .action-item
+  .active-item-indicator,
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar .action-item .tab-connected-edge,
+[data-vscode-host] .monaco-workbench .part.sidebar .composite-bar .action-item .tab-divider {
+  display: none !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .breadcrumbs-below-tabs,
+[data-vscode-host] .monaco-workbench .part.editor .breadcrumbs-control {
+  display: none !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .title,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-and-actions-container {
+  height: 40px !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .tabs-and-actions-container {
+  padding: 6px 8px !important;
+  box-sizing: border-box;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container {
+  gap: 6px;
+  padding: 0;
+  align-items: center;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui-tabs
+  .part.editor
+  .title.tab-actions-reserve-space
+  .tabs-container
+  > .tab:not(.sticky-compact):not(.tab-actions-left):not(.close-action-off) {
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 26px 0 8px !important;
+  padding-right: 26px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  outline: none !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-actions,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-actions .action-item {
+  border-radius: 0 !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-actions .action-label {
+  width: 18px !important;
+  height: 18px !important;
+  padding: 1px !important;
+  border-radius: 6px !important;
+  box-sizing: border-box;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui-tabs
+  .part.editor
+  .title.tab-actions-reserve-space
+  .tabs-container
+  > .tab.active:not(.sticky-compact):not(.tab-actions-left):not(.close-action-off),
+[data-vscode-host]
+  .monaco-workbench.modern-ui-tabs
+  .part.editor
+  .title.tab-actions-reserve-space
+  .tabs-container
+  > .tab.selected:not(.sticky-compact):not(.tab-actions-left):not(.close-action-off) {
+  background: var(--vscode-code-tab-active) !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui-tabs
+  .part.editor
+  .title.tab-actions-reserve-space
+  .tabs-container
+  > .tab:hover:not(.sticky-compact):not(.tab-actions-left):not(.close-action-off) {
+  background: var(--vscode-code-tab-hover) !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench.modern-ui-tabs
+  .part.editor
+  .title.tab-actions-reserve-space
+  .tabs-container
+  > .tab.active:hover:not(.sticky-compact):not(.tab-actions-left):not(.close-action-off),
+[data-vscode-host]
+  .monaco-workbench.modern-ui-tabs
+  .part.editor
+  .title.tab-actions-reserve-space
+  .tabs-container
+  > .tab.selected:hover:not(.sticky-compact):not(.tab-actions-left):not(.close-action-off) {
+  background: var(--vscode-code-tab-active) !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab::before,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab::after,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-fill,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-connected-edge,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-divider,
+[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-border-top-container,
+[data-vscode-host]
+  .monaco-workbench
+  .part.editor
+  .tabs-container
+  .tab
+  .tab-border-bottom-container {
+  display: none !important;
+}
+
+[data-vscode-host] .monaco-workbench .monaco-icon-label::before {
+  box-sizing: content-box !important;
+  width: 16px !important;
+  padding-right: 8px !important;
+}
+
+[data-vscode-host] .monaco-workbench .monaco-inputbox,
+[data-vscode-host] .monaco-workbench .monaco-inputbox input,
+[data-vscode-host] .monaco-workbench input[type="text"],
+[data-vscode-host] .monaco-workbench textarea {
+  background: var(--input) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+[data-vscode-host] .monaco-workbench .monaco-list-row.focused,
+[data-vscode-host] .monaco-workbench .monaco-list-row.selected,
+[data-vscode-host] .monaco-workbench .monaco-list-row:hover {
+  background: var(--sidebar-row-hover) !important;
+  color: var(--foreground) !important;
+}
+
+[data-vscode-host] .monaco-workbench .monaco-list-row.focused.selected {
+  background: var(--sidebar-row-active) !important;
+}
+
+[data-vscode-host] .monaco-workbench .extension-list-item,
+[data-vscode-host] .monaco-workbench .monaco-tl-row {
+  background: transparent;
+}

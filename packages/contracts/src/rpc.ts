@@ -346,6 +346,18 @@ import {
   ProjectWriteFileResult,
 } from "./project.ts";
 import {
+  VsCodeEditorError,
+  VsCodeLanguageServerList,
+  VsCodeOkResult,
+  VsCodeReadFileResult,
+  VsCodeRenameInput,
+  VsCodeStatResult,
+  VsCodeUserSettings,
+  VsCodeWorkspacePathInput,
+  VsCodeWorkspaceRootInput,
+  VsCodeWriteFileInput,
+} from "./vscode.ts";
+import {
   TerminalAttachInput,
   TerminalObserveInput,
   TerminalAttachStreamEvent,
@@ -549,6 +561,15 @@ export const WS_METHODS = {
   projectsSearchContents: "projects.searchContents",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
+  vscodeReadUserSettings: "vscode.readUserSettings",
+  vscodeWriteUserSettings: "vscode.writeUserSettings",
+  vscodeStat: "vscode.stat",
+  vscodeReadFile: "vscode.readFile",
+  vscodeWriteFile: "vscode.writeFile",
+  vscodeMkdir: "vscode.mkdir",
+  vscodeDelete: "vscode.delete",
+  vscodeRename: "vscode.rename",
+  vscodeListLanguageServers: "vscode.listLanguageServers",
   projectsMutate: "projects.mutate",
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
@@ -1868,6 +1889,60 @@ const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
   error: Schema.Union([ProjectWriteFileError, EnvironmentAuthorizationError]),
 });
 
+const WsVsCodeReadUserSettingsRpc = Rpc.make(WS_METHODS.vscodeReadUserSettings, {
+  payload: Schema.Struct({}),
+  success: VsCodeUserSettings,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeWriteUserSettingsRpc = Rpc.make(WS_METHODS.vscodeWriteUserSettings, {
+  payload: VsCodeUserSettings,
+  success: VsCodeUserSettings,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeStatRpc = Rpc.make(WS_METHODS.vscodeStat, {
+  payload: VsCodeWorkspacePathInput,
+  success: Schema.NullOr(VsCodeStatResult),
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeReadFileRpc = Rpc.make(WS_METHODS.vscodeReadFile, {
+  payload: VsCodeWorkspacePathInput,
+  success: VsCodeReadFileResult,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeWriteFileRpc = Rpc.make(WS_METHODS.vscodeWriteFile, {
+  payload: VsCodeWriteFileInput,
+  success: VsCodeOkResult,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeMkdirRpc = Rpc.make(WS_METHODS.vscodeMkdir, {
+  payload: VsCodeWorkspacePathInput,
+  success: VsCodeOkResult,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeDeleteRpc = Rpc.make(WS_METHODS.vscodeDelete, {
+  payload: VsCodeWorkspacePathInput,
+  success: VsCodeOkResult,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeRenameRpc = Rpc.make(WS_METHODS.vscodeRename, {
+  payload: VsCodeRenameInput,
+  success: VsCodeOkResult,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
+const WsVsCodeListLanguageServersRpc = Rpc.make(WS_METHODS.vscodeListLanguageServers, {
+  payload: VsCodeWorkspaceRootInput,
+  success: VsCodeLanguageServerList,
+  error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsMutateRpc = Rpc.make(WS_METHODS.projectsMutate, {
   payload: ProjectMutation,
   success: Project,
@@ -2974,6 +3049,15 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
+  WsVsCodeReadUserSettingsRpc,
+  WsVsCodeWriteUserSettingsRpc,
+  WsVsCodeStatRpc,
+  WsVsCodeReadFileRpc,
+  WsVsCodeWriteFileRpc,
+  WsVsCodeMkdirRpc,
+  WsVsCodeDeleteRpc,
+  WsVsCodeRenameRpc,
+  WsVsCodeListLanguageServersRpc,
   WsProjectsMutateRpc,
   WsShellOpenInEditorRpc,
   WsFilesystemBrowseRpc,

@@ -1,0 +1,37 @@
+{
+  "name": "Kotlin",
+  "scopeName": "source.kotlin",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#keyword" },
+    { "include": "#number" }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        { "match": "//.*$", "name": "comment.line.double-slash.kotlin" },
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.kotlin"
+        }
+      ]
+    },
+    "string": {
+      "patterns": [
+        { "match": "\"\"\"[\\s\\S]*?\"\"\"", "name": "string.quoted.triple.kotlin" },
+        { "match": "\"(?:\\\\.|[^\"\\\\])*\"", "name": "string.quoted.double.kotlin" },
+        { "match": "'(?:\\\\.|[^'\\\\])'", "name": "string.quoted.single.kotlin" }
+      ]
+    },
+    "keyword": {
+      "match": "\\b(as|break|class|continue|do|else|false|for|fun|if|in|interface|is|null|object|package|return|super|this|throw|true|try|typealias|typeof|val|var|when|while|by|catch|constructor|delegate|dynamic|field|file|finally|get|import|init|param|property|receiver|set|setparam|where|actual|abstract|annotation|companion|const|crossinline|data|enum|expect|external|final|infix|inline|inner|internal|lateinit|noinline|open|operator|out|override|private|protected|public|reified|sealed|suspend|tailrec|vararg)\\b",
+      "name": "keyword.other.kotlin"
+    },
+    "number": {
+      "match": "\\b\\d[\\d_]*(\\.[\\d_]+)?([eE][+-]?\\d+)?[fFlL]?\\b",
+      "name": "constant.numeric.kotlin"
+    }
+  }
+}

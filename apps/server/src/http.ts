@@ -92,6 +92,9 @@ import { allowLongUpload } from "./httpResponseErrorGuard.ts";
 import { requestUrl } from "./requestUrl.ts";
 
 const OTLP_TRACES_PROXY_PATH = "/api/observability/v1/traces";
+const OPEN_VSX_UNPKG_PROXY_PREFIX = "/api/open-vsx-unpkg";
+const OPEN_VSX_UNPKG_ORIGIN = "https://open-vsx.org/vscode/unpkg";
+const OPEN_VSX_SAFE_SEGMENT = /^[A-Za-z0-9._-]+$/;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "::1", "localhost"]);
 const SVG_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 // Opaque origin blocks cookies, storage and API access while allowing scripts.
@@ -755,6 +758,63 @@ class DecodeOtlpTraceRecordsError extends Schema.TaggedError<DecodeOtlpTraceReco
 ) {}
 
 // Tracing once-per-second renderer exports would create more spans than it forwards.
+// Open VSX serves extension SVGs as octet-stream attachments, so browsers refuse them as CSS icons.
+export const layerOpenVsxUnpkgProxyRoute = HttpRouter.add(
+  "GET",
+  `${OPEN_VSX_UNPKG_PROXY_PREFIX}/*`,
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const url = requestUrl(request);
+    if (Option.isNone(url)) {
+      return HttpServerResponse.text("Bad Request", { status: 400 });
+    }
+    const suffix = url.value.pathname.slice(`${OPEN_VSX_UNPKG_PROXY_PREFIX}/`.length);
+    const segments = suffix.split("/").filter((segment) => segment.length > 0);
+    if (
+      segments.length < 4 ||
+      !OPEN_VSX_SAFE_SEGMENT.test(segments[0] ?? "") ||
+      !OPEN_VSX_SAFE_SEGMENT.test(segments[1] ?? "") ||
+      !OPEN_VSX_SAFE_SEGMENT.test(segments[2] ?? "") ||
+      segments.some((segment) => segment === "." || segment === ".." || segment.includes("\\"))
+    ) {
+      return HttpServerResponse.text("Not Found", { status: 404 });
+    }
+    const httpClient = yield* HttpClient.HttpClient;
+    const upstream = `${OPEN_VSX_UNPKG_ORIGIN}/${segments.map(encodeURIComponent).join("/")}`;
+    const response = yield* httpClient.get(upstream);
+    if (response.status < 200 || response.status >= 300) {
+      return HttpServerResponse.empty({ status: response.status === 404 ? 404 : 502 });
+    }
+    const bytes = new Uint8Array(yield* response.arrayBuffer);
+    const fileName = segments[segments.length - 1] ?? "";
+    const contentType = contentTypeForOpenVsxAsset(fileName, response.headers["content-type"]);
+    return HttpServerResponse.uint8Array(bytes, {
+      contentType,
+      headers: {
+        "cache-control": "public, max-age=86400",
+        "content-disposition": "inline",
+        ...(fileName.toLowerCase().endsWith(".svg")
+          ? { "content-security-policy": SVG_CONTENT_SECURITY_POLICY }
+          : {}),
+      },
+    });
+  }).pipe(Effect.orElseSucceed(() => HttpServerResponse.text("Bad Gateway", { status: 502 }))),
+);
+
+function contentTypeForOpenVsxAsset(fileName: string, upstreamType: string | undefined): string {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith(".svg")) return "image/svg+xml";
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".gif")) return "image/gif";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".css")) return "text/css; charset=utf-8";
+  if (lower.endsWith(".json")) return "application/json";
+  return upstreamType && upstreamType !== "application/octet-stream"
+    ? upstreamType
+    : "application/octet-stream";
+}
+
 export const layerOtlpTracesProxyRoute = HttpRouter.add(
   "POST",
   OTLP_TRACES_PROXY_PATH,
