@@ -227,30 +227,31 @@ are dispatch-only. Commenting out `workflow_call` would stop those callers from 
 
 ## Cursor plugin skills
 
-Upstream [pingdotgg/t3code#36382](https://github.com/pingdotgg/t3code/pull/36382) is still open.
-This fork carries that fix: skills shipped by Cursor plugins show in the composer's `$` picker,
-and skills from an enabled team marketplace plugin are listed to the agent on the first message
-of a conversation (and again after a compaction or rollback). The Cursor SDK only puts public
-marketplace plugins in the model's own catalog, so a team plugin's skill travels in the prompt.
+Upstream [pingdotgg/t3code#63657](https://github.com/pingdotgg/t3code/pull/63657) lists enabled
+plugin skills in the composer and rewrites `$name` mentions. It does not put team-marketplace
+skills in the model's catalog. This fork still lists those skills to the agent on the first
+message of a conversation (and again after a compaction or rollback). The Cursor SDK only puts
+public marketplace plugins in the model's own catalog, so a team plugin's skill travels in the
+prompt.
 
-When merging `main`, keep this behavior if that pull request has not landed. If it has, take
-upstream's copy and delete this section. The files below are the ones that conflict.
+When merging `main`, keep the catalog listing. Take upstream's discovery, picker, and mention
+rewrites. The files below are the ones that conflict.
 
 ### Where it lives
 
 - `packages/provider-cursor/src/server/enabledPlugins.ts`: reads the account's enabled plugins.
 - `packages/provider-cursor/src/server/skills.ts`: scans `~/.cursor/plugins/local` and the newest
-  completed cache revision of each enabled plugin.
+  completed cache revision of each enabled plugin, and collects team-plugin skills the SDK omits.
 - `packages/provider-cursor/src/server/adapter.ts`: rewrites `$name` to `/name`, attaches an
   invoked skill's text, and appends the team-plugin catalog.
-- `packages/provider-cursor/src/server/driver.ts`: caches the enabled-plugin lookup for a minute
-  and passes it into skill discovery.
+- `packages/provider-cursor/src/server/driver.ts`: caches the enabled-plugin lookup, invalidates
+  it on sign-in and sign-out, and passes a failed lookup to the session as `undefined`.
 
 ### Invariants to keep when merging
 
-- A failed or timed-out lookup is `undefined`, not `[]`. The session does not keep skills
-  discovered from that failure, and it does not mark the catalog as delivered, so the next
-  message asks again. The failed answer is still cached for a minute.
+- A failed or timed-out lookup is `undefined` for the session, not `[]`. The session does not
+  mark the catalog as delivered, so the next message asks again. The picker still lists folder
+  and local plugin skills from an empty fallback.
 - Only the cache revision whose `.cache-complete` marker is newest is read.
 - A team plugin (`marketplace !== "cursor-public"`) is `userInvocationOnly` in the picker. Its
   skill is also named in the prompt until the catalog has been delivered.

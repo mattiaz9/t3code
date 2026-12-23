@@ -413,6 +413,7 @@ const pluginSkillRoots = Effect.fn("CursorSkills.pluginSkillRoots")(function* (
         directory: single ? path.dirname(file) : file,
         scope: "user" as const,
         plugin: { ...plugin, single },
+        unlisted: plugin.explicitOnly,
       });
     }
   }
@@ -459,7 +460,7 @@ const inspectCursorSkills = Effect.fn("inspectCursorSkills")(function* (
     const skills = yield* discoverSkillsInRoot({ ...root, budget, scannedRoots });
     for (const skill of skills) {
       if (skillsByName.has(skill.name)) continue;
-      if (!("plugin" in root && root.plugin?.explicitOnly)) {
+      if (!("unlisted" in root && root.unlisted)) {
         skillsByName.set(skill.name, skill);
         continue;
       }

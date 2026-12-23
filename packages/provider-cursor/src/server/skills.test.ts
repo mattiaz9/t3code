@@ -218,10 +218,11 @@ describe("Cursor skills", () => {
           0,
         );
 
-        const skills = yield* discoverCursorSkills(undefined, { HOME: userHome }, [
+        const enabledPlugins = Effect.succeed([
           { marketplace: "cursor-public", name: "demo" },
           { marketplace: "acme-team", name: "ops" },
         ]);
+        const skills = yield* discoverCursorSkills(undefined, { HOME: userHome }, enabledPlugins);
         expect(
           skills.map((skill) => [skill.name, skill.scope, skill.userInvocationOnly ?? false]),
         ).toEqual([
@@ -229,10 +230,11 @@ describe("Cursor skills", () => {
           ["review", "user", false],
           ["rollback", "user", true],
         ]);
-        const session = yield* discoverCursorSessionSkills(undefined, { HOME: userHome }, [
-          { marketplace: "cursor-public", name: "demo" },
-          { marketplace: "acme-team", name: "ops" },
-        ]);
+        const session = yield* discoverCursorSessionSkills(
+          undefined,
+          { HOME: userHome },
+          enabledPlugins,
+        );
         expect(session.unlisted.map((skill) => skill.name)).toEqual(["rollback"]);
         expect(
           (yield* discoverCursorSkills(undefined, { HOME: userHome })).map((skill) => skill.name),
