@@ -1,9 +1,7 @@
-import type {
-  EnvironmentId,
-  ProviderInstanceId,
-  ServerProvider,
-  ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { remainingPercent, usageGaugeWindows } from "@t3tools/shared/usageLimits";
 import { limitsNotice, usageGaugeLabel } from "@t3tools/shared/usageLimitsCopy";
 import { useGT, useMessages } from "gt-react";

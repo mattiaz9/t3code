@@ -1,12 +1,9 @@
-import type {
-  EditorId,
-  EnvironmentId,
-  PreviewAnnotationPayload,
-  ProjectId,
-  ProjectScript,
-  ResolvedKeybindingsConfig,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { EditorId } from "@t3tools/contracts/editor";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { ProjectScript } from "@t3tools/contracts/project";
 import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { msg, useGT, useMessages } from "gt-react";
 import { CodeXmlIcon, GlobeIcon, MessageSquareIcon } from "lucide-react";

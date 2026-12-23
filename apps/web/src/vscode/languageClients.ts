@@ -1,4 +1,6 @@
-import { WS_METHODS, type EnvironmentId, type VsCodeLanguageServer } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type { VsCodeLanguageServer } from "@t3tools/contracts/vscode";
 import { URI } from "@codingame/monaco-vscode-api/vscode/vs/base/common/uri";
 import { LanguageClientWrapper, LcWebSocket } from "monaco-languageclient/lcwrapper";
 

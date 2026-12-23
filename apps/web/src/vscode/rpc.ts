@@ -5,7 +5,8 @@ import {
   type EnvironmentUnaryRpcTag,
 } from "@t3tools/client-runtime/rpc";
 import { provideAtomRuntime } from "@t3tools/client-runtime/state/runtime";
-import type { ClientGuardedRpcTag, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ClientGuardedRpcTag } from "@t3tools/contracts/clientRpcPermissions";
 import * as Effect from "effect/Effect";
 
 import { connectionAtomRuntime } from "~/connection/runtime";
