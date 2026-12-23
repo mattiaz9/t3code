@@ -31,9 +31,9 @@ import {
   mcpServerVariableRecord,
   type ProviderInstanceId,
   type ServerProviderModel,
-  type ServerProviderSkill,
   type ThreadId,
 } from "@t3tools/contracts";
+import * as Cache from "effect/Cache";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -54,6 +54,7 @@ import { backgroundWorkNotification } from "@t3tools/provider-core/server/notifi
 import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
+import { CURSOR_PUBLIC_MARKETPLACE, type CursorEnabledPlugin } from "./enabledPlugins.ts";
 import { CursorTransportFailure } from "./transportFailure.ts";
 import {
   cursorContextWindowTokens,
@@ -68,7 +69,6 @@ import {
   hasCursorSkillMention,
   rewriteCursorSkillMentions,
 } from "./skills.ts";
-import { CURSOR_PUBLIC_MARKETPLACE, type CursorEnabledPlugin } from "./enabledPlugins.ts";
 import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
 import { t3OrchestrationPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
@@ -1053,10 +1053,10 @@ interface CursorLiveAgent {
 export interface CursorAdapterOptions {
   readonly instanceId: ProviderInstanceId;
   readonly environment: NodeJS.ProcessEnv;
-  readonly getModels?: () => ReadonlyArray<ServerProviderModel>;
-  readonly getSdkModels?: () => ReadonlyArray<SDKModel>;
   /** Undefined when the lookup failed, so the answer is not kept for the session. */
   readonly readEnabledPlugins?: Effect.Effect<ReadonlyArray<CursorEnabledPlugin> | undefined>;
+  readonly getModels?: () => ReadonlyArray<ServerProviderModel>;
+  readonly getSdkModels?: () => ReadonlyArray<SDKModel>;
 }
 
 export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
@@ -3003,58 +3003,50 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
         });
 
         const readEnabledPlugins = adapterOptions.readEnabledPlugins ?? Effect.succeed([]);
-        let cursorSkills:
-          | {
-              readonly invocable: ReadonlyMap<string, ServerProviderSkill>;
-              readonly unlisted: ReadonlyArray<ServerProviderSkill>;
-            }
-          | undefined;
-        const loadCursorSkills = Effect.fn("CursorAdapter.loadCursorSkills")(function* (
-          cwd: string | undefined,
-          enabledPlugins: ReadonlyArray<CursorEnabledPlugin> | undefined,
-        ) {
-          const { skills, unlisted } = yield* discoverCursorSessionSkills(
-            cwd,
-            adapterOptions.environment,
-            enabledPlugins ?? [],
-          ).pipe(
-            Effect.provideService(FileSystem.FileSystem, fileSystem),
-            Effect.provideService(Path.Path, path),
-          );
-          const loaded = {
-            invocable: new Map(
-              skills
-                .filter((skill) => skill.enabled && skill.userInvocable !== false)
-                .map((skill) => [skill.name, skill]),
+        // Coalesce bursts of steers without keeping stale plugin permissions for the whole session.
+        const cursorSkills = yield* Cache.make({
+          capacity: 1,
+          timeToLive: "10 seconds",
+          lookup: (cwd: string | undefined) =>
+            readEnabledPlugins.pipe(
+              Effect.flatMap((enabledPlugins) =>
+                discoverCursorSessionSkills(
+                  cwd,
+                  adapterOptions.environment,
+                  Effect.succeed(enabledPlugins ?? []),
+                ).pipe(
+                  Effect.provideService(FileSystem.FileSystem, fileSystem),
+                  Effect.provideService(Path.Path, path),
+                  Effect.map(({ skills, unlisted }) => ({
+                    invocable: new Map(
+                      skills
+                        .filter((skill) => skill.enabled && skill.userInvocable !== false)
+                        .map((skill) => [skill.name, skill]),
+                    ),
+                    unlisted: enabledPlugins === undefined ? undefined : unlisted,
+                  })),
+                ),
+              ),
             ),
-            unlisted,
-          };
-          if (enabledPlugins !== undefined) cursorSkills = loaded;
-          return loaded;
         });
         /** Skills the SDK keeps out of the model's catalog; undefined while they are unknown. */
         const resolveUnlistedCursorSkills = Effect.fn("CursorAdapter.resolveUnlistedCursorSkills")(
           function* (cwd: string | undefined) {
-            if (cursorSkills !== undefined) return cursorSkills.unlisted;
             const enabledPlugins = yield* readEnabledPlugins;
             if (enabledPlugins === undefined) return undefined;
             // Without a team plugin the SDK's catalog is complete, so the first turn skips the scan.
-            return enabledPlugins.some((plugin) => plugin.marketplace !== CURSOR_PUBLIC_MARKETPLACE)
-              ? (yield* loadCursorSkills(cwd, enabledPlugins)).unlisted
-              : [];
+            if (!enabledPlugins.some((plugin) => plugin.marketplace !== CURSOR_PUBLIC_MARKETPLACE))
+              return [];
+            return (yield* Cache.get(cursorSkills, cwd)).unlisted;
           },
         );
         const resolveCursorSkillText = Effect.fn("CursorAdapter.resolveCursorSkillText")(function* (
           rawText: string,
           cwd: string | undefined,
         ) {
-          const loaded =
-            cursorSkills ??
-            (hasCursorSkillMention(rawText) || cursorSlashSkillNames(rawText).size > 0
-              ? yield* loadCursorSkills(cwd, yield* readEnabledPlugins)
-              : undefined);
-          if (loaded === undefined) return rawText;
-          const skillsByName = loaded.invocable;
+          if (!hasCursorSkillMention(rawText) && cursorSlashSkillNames(rawText).size === 0)
+            return rawText;
+          const skillsByName = (yield* Cache.get(cursorSkills, cwd)).invocable;
           const text = rewriteCursorSkillMentions(rawText, new Set(skillsByName.keys()));
           const invoked = yield* Effect.forEach(cursorSlashSkillNames(text), (name) => {
             const skill = skillsByName.get(name);
