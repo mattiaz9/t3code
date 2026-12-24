@@ -1,3 +1,4 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts/readAloud";
 import { splitMarkdown } from "@t3tools/shared/markdownChunks";
@@ -13,6 +14,7 @@ import "../index.css";
 
 import { filesystemEnvironment } from "../state/filesystem";
 import { hostRightPanel, useRightPanelStore } from "../rightPanelStore";
+import { selectCodeViewLocation, useWorkspaceViewStore } from "../workspaceViewStore";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
@@ -993,6 +995,7 @@ describe("ChatMarkdown workspace file opens", () => {
       AsyncResult.success({ entries: [{ path: "packages/app/SRC/utils.ts", kind: "file" }] }),
     );
     using openFile = vi.spyOn(useRightPanelStore.getState(), "openFile");
+    useWorkspaceViewStore.setState({ viewByThreadKey: {}, codeLocationByThreadKey: {} });
     await using screen = await renderText("`src/utils.ts`", {
       cwd: "C:\\chat",
       threadRef,
@@ -1000,8 +1003,16 @@ describe("ChatMarkdown workspace file opens", () => {
     });
     await act(async () => screen.container.querySelector("a")!.click());
 
-    await vi.waitFor(() => expect(openFile).toHaveBeenCalledOnce());
-    expect(openFile.mock.lastCall?.slice(1)).toEqual(["packages/app/SRC/utils.ts", undefined]);
+    const threadKey = scopedThreadKey(threadRef);
+    await vi.waitFor(() =>
+      expect(useWorkspaceViewStore.getState().viewByThreadKey[threadKey]).toBe("code"),
+    );
+    expect(
+      selectCodeViewLocation(useWorkspaceViewStore.getState().codeLocationByThreadKey, threadKey),
+    ).toMatchObject({
+      relativePath: "packages/app/SRC/utils.ts",
+    });
+    expect(openFile).not.toHaveBeenCalled();
   });
 });
 
