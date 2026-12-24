@@ -58,9 +58,10 @@ width, with its own expanded folders. `pinExplorer` keeps it visible beside the 
 use the right panel's explorer width or hide-explorer setting, and it has no hide control.
 
 `Ctrl+Tab` and `Ctrl+Shift+Tab` (`workspaceView.next` / `workspaceView.previous`) move to the next
-or previous view and wrap. Code is skipped when the thread has no workspace. Recent-thread
-switching (`thread.recent.next` / `thread.recent.previous`) stays unbound, because upstream's
-desktop defaults use these same chords and the later rule would win. `Option+C`,
+or previous view and wrap. Code is skipped when the thread has no workspace. Thread switching
+(`thread.next` / `thread.previous`) stays on `mod+shift+[` / `mod+shift+]`, because upstream's
+desktop defaults bind Ctrl+Tab to those commands and the later rule would win. Startup also
+skips upstream's late Ctrl+Tab migrations for `thread.next` and `thread.previous`. `Option+C`,
 `Option+B`, and `Option+E` (`Alt+C`, `Alt+B`, and `Alt+E` on other keyboards;
 `workspaceView.chat` / `workspaceView.browser` / `workspaceView.code`) open Chat, Browser, and
 Code directly. The header tabs show that chord. They do nothing while a text field or the
