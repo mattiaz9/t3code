@@ -1286,6 +1286,12 @@ importers:
       transcribe-cpp:
         specifier: 0.6.0
         version: 0.6.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      typescript-language-server:
+        specifier: 6.1.0
+        version: 6.1.0
       undici:
         specifier: 8.12.4
         version: 8.12.4
@@ -1615,9 +1621,6 @@ importers:
         specifier: 41.0.0
         version: 41.0.0
       '@codingame/monaco-vscode-typescript-basics-default-extension':
-        specifier: 41.0.0
-        version: 41.0.0
-      '@codingame/monaco-vscode-typescript-language-features-default-extension':
         specifier: 41.0.0
         version: 41.0.0
       '@codingame/monaco-vscode-vb-default-extension':
@@ -4898,9 +4901,6 @@ packages:
 
   '@codingame/monaco-vscode-typescript-basics-default-extension@41.0.0':
     resolution: {integrity: sha512-TNit/pZy/rXnk/LRDEGxJ7cn7e9Ex18tgE46mvJMETrI8rTOjuyLwZlg2pb1/qGIkbMYnXQcON86YPe/LgYITg==}
-
-  '@codingame/monaco-vscode-typescript-language-features-default-extension@41.0.0':
-    resolution: {integrity: sha512-903//kk7LE65TqE8F452VtYJt1fA3mNkghByILiUzkUX9D2Kx6UjuYF25RkEcYE+915GzZI7Vm8ivzsQYFVjKQ==}
 
   '@codingame/monaco-vscode-vb-default-extension@41.0.0':
     resolution: {integrity: sha512-yl2rtAw1j0rGTK2MkPBS6iOwQWWhvqjpqgduHlQ4YSAwwWH3yePJJf/sHm/SrZyQPa/n/XLyMykRdhkRbe0Kbw==}
@@ -15654,6 +15654,11 @@ packages:
   typescript-auto-import-cache@0.3.6:
     resolution: {integrity: sha512-RpuHXrknHdVdK7wv/8ug3Fr0WNsNi5l5aB8MYYuXhq2UH5lnEB1htJ1smhtD5VeCsGr2p8mUDtd83LCQDFVgjQ==}
 
+  typescript-language-server@6.1.0:
+    resolution: {integrity: sha512-/O/dr2CbvDS1W9jKJcBQxk4WagUQ97oBb8k/eq9cOslsbtAuC2BDPpkcULxE2SEZiPIJvVNLeNjLZe9hQl1zCQ==}
+    engines: {node: '>=22.22.2'}
+    hasBin: true
+
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
@@ -16060,6 +16065,10 @@ packages:
   vscode-jsonrpc@10.0.2:
     resolution: {integrity: sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w==}
     engines: {node: '>=14.17.0'}
+
+  vscode-jsonrpc@5.0.1:
+    resolution: {integrity: sha512-JvONPptw3GAQGXlVV2utDcHx0BiY34FupW/kI6mZ5x06ER5DdPG/tXWMVHjTNULF5uKPOUUD0SaXg5QaubJL0A==}
+    engines: {node: '>=8.0.0 || >=10.0.0'}
 
   vscode-jsonrpc@8.2.0:
     resolution: {integrity: sha512-C+r0eKJUIfiDIfwJhria30+TYWPtuHJXHtI7J0YlOmKAo7ogxP20T0zxB7HZQIFhIyvoBPwWskjxrvAtfjyZfA==}
@@ -18282,10 +18291,6 @@ snapshots:
       '@codingame/monaco-vscode-api': 41.0.0
 
   '@codingame/monaco-vscode-typescript-basics-default-extension@41.0.0':
-    dependencies:
-      '@codingame/monaco-vscode-api': 41.0.0
-
-  '@codingame/monaco-vscode-typescript-language-features-default-extension@41.0.0':
     dependencies:
       '@codingame/monaco-vscode-api': 41.0.0
 
@@ -30223,6 +30228,11 @@ snapshots:
     dependencies:
       semver: 7.8.5
 
+  typescript-language-server@6.1.0:
+    dependencies:
+      vscode-jsonrpc: 5.0.1
+      vscode-languageserver-protocol: 3.18.7
+
   typescript@6.0.3: {}
 
   ua-parser-js@0.7.41: {}
@@ -30606,6 +30616,8 @@ snapshots:
       vscode-uri: 3.1.0
 
   vscode-jsonrpc@10.0.2: {}
+
+  vscode-jsonrpc@5.0.1: {}
 
   vscode-jsonrpc@8.2.0: {}
 

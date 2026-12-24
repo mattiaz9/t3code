@@ -21,10 +21,15 @@ content between three views:
   `.vscode/settings.json` overrides those. The workbench chrome follows the T3 Code theme. A color
   theme named in settings colors syntax only. The explorer hides the workspace root folder header.
   Open VSX icon-theme images load through `/api/open-vsx-unpkg` so SVG file icons still paint.
-  Built-in language features cover TypeScript, JavaScript, JSON, HTML, CSS, and Markdown.
-  Other common languages get TextMate highlighting. The current line uses a light background
-  instead of a border. Desktop CSP allows `unsafe-eval`, `extension-file:`, and `data:`
-  so the extension host can load language features, themes, and grammars.
+  Built-in language features cover JSON, HTML, CSS, and Markdown. TypeScript and JavaScript
+  use the bundled `typescript-language-server` rather than the in-browser TypeScript worker,
+  so Cmd/Ctrl+click jumps to a definition in another file, including an import path. Other
+  common languages get TextMate highlighting.
+  The current line uses a light background instead of a border. Desktop CSP allows
+  `unsafe-eval`, `extension-file:`, and `data:` so the extension host can load language
+  features, themes, and grammars. The editor shows breadcrumbs with the file path above the
+  code; they stay visible while the file scrolls. Opening or selecting a file expands the
+  explorer to that file.
 
 In the Browser and Code views, the thread details, terminal drawer and right panel are hidden,
 along with their header toggles. Their keyboard shortcuts do nothing: `terminal.*`,
@@ -54,7 +59,7 @@ Clicking a server in the thread details Servers list opens that URL in the Brows
 leaves the right panel alone. A modified click still opens the system browser.
 
 The Code view's file tree sits on the left of the file. Opening a file leaves that tree open, at its own
-width, with its own expanded folders. `pinExplorer` keeps it visible beside the file. It does not
+width, and expands it to the open file. `pinExplorer` keeps it visible beside the file. It does not
 use the right panel's explorer width or hide-explorer setting, and it has no hide control.
 
 `Ctrl+Tab` and `Ctrl+Shift+Tab` (`workspaceView.next` / `workspaceView.previous`) move to the next

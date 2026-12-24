@@ -249,14 +249,22 @@
   display: none !important;
 }
 
-[data-vscode-host] .monaco-workbench .part.editor .breadcrumbs-below-tabs,
-[data-vscode-host] .monaco-workbench .part.editor .breadcrumbs-control {
-  display: none !important;
+[data-vscode-host] .monaco-workbench .part.editor .title {
+  height: auto !important;
 }
 
-[data-vscode-host] .monaco-workbench .part.editor .title,
 [data-vscode-host] .monaco-workbench .part.editor .tabs-and-actions-container {
   height: 40px !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .breadcrumbs-below-tabs,
+[data-vscode-host] .monaco-workbench .part.editor .breadcrumbs-control {
+  height: 22px !important;
+  background: var(--background) !important;
+}
+
+[data-vscode-host] .monaco-workbench .part.editor .breadcrumbs-control .monaco-breadcrumb-item {
+  color: var(--muted-foreground) !important;
 }
 
 [data-vscode-host] .monaco-workbench .part.editor .tabs-and-actions-container {

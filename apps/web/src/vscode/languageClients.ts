@@ -69,7 +69,7 @@ async function startLanguageClient(
     await Promise.race([
       client.start(),
       new Promise<never>((_, reject) => {
-        window.setTimeout(() => reject(new Error("Language client start timed out.")), 15_000);
+        window.setTimeout(() => reject(new Error("Language client start timed out.")), 30_000);
       }),
     ]);
     return client;

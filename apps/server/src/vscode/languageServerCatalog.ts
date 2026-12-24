@@ -4,6 +4,7 @@ import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 
 import "pyright/package.json" with { type: "json" };
+import "typescript-language-server/package.json" with { type: "json" };
 import "yaml-language-server/package.json" with { type: "json" };
 
 export interface LanguageServerLaunch {
@@ -26,6 +27,12 @@ const BUNDLED_SERVERS = [
     id: "yaml",
     languageIds: ["yaml"],
     resolve: () => requireFromServer.resolve("yaml-language-server/bin/yaml-language-server"),
+    args: ["--stdio"],
+  },
+  {
+    id: "typescript",
+    languageIds: ["typescript", "typescriptreact", "javascript", "javascriptreact"],
+    resolve: () => requireFromServer.resolve("typescript-language-server/lib/cli.mjs"),
     args: ["--stdio"],
   },
 ] as const;

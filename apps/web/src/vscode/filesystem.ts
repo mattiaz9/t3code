@@ -143,15 +143,25 @@ export class WorkspaceFileSystemProvider
     const root = this.cwd.replaceAll("\\", "/").replace(/\/+$/, "");
     if (absolute === root) return "";
     const prefix = `${root}/`;
-    if (!absolute.startsWith(prefix) && absolute.toLowerCase() !== root.toLowerCase()) {
-      throw FileSystemProviderError.create(
-        "File not found",
-        FileSystemProviderErrorCode.FileNotFound,
-      );
-    }
-    if (absolute.toLowerCase().startsWith(prefix.toLowerCase()) && !absolute.startsWith(prefix)) {
+    if (absolute.startsWith(prefix)) return absolute.slice(prefix.length);
+    if (absolute.toLowerCase().startsWith(prefix.toLowerCase())) {
       return absolute.slice(prefix.length);
     }
-    return absolute.startsWith(prefix) ? absolute.slice(prefix.length) : "";
+    return relativePathFromRoot(root, absolute);
   }
+}
+
+function relativePathFromRoot(root: string, absolute: string): string {
+  const rootParts = root.split("/").filter((part) => part.length > 0);
+  const absoluteParts = absolute.split("/").filter((part) => part.length > 0);
+  let index = 0;
+  while (
+    index < rootParts.length &&
+    index < absoluteParts.length &&
+    rootParts[index]!.toLowerCase() === absoluteParts[index]!.toLowerCase()
+  ) {
+    index += 1;
+  }
+  const up = rootParts.length - index;
+  return [...Array.from({ length: up }, () => ".."), ...absoluteParts.slice(index)].join("/");
 }

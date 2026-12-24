@@ -5,6 +5,7 @@ import {
   getService,
   IConfigurationService,
   IEditorService,
+  IExplorerService,
   initialize,
   IWorkbenchLayoutService,
   type IWorkbenchConstructionOptions,
@@ -76,7 +77,10 @@ const VSCODE_DEFAULT_SETTINGS = {
   "workbench.statusBar.visible": true,
   "workbench.editor.showTabs": "multiple",
   "workbench.tips.enabled": false,
-  "breadcrumbs.enabled": false,
+  "breadcrumbs.enabled": true,
+  "breadcrumbs.filePath": "on",
+  "breadcrumbs.symbolPath": "on",
+  "explorer.autoReveal": true,
   "editor.minimap.enabled": false,
   "window.commandCenter": false,
   "window.menuBarVisibility": "hidden",
@@ -86,8 +90,6 @@ const VSCODE_DEFAULT_SETTINGS = {
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "extensions.autoUpdate": false,
   "window.density.layout": "compact",
-  "typescript.tsserver.web.projectWideIntellisense.enabled": true,
-  "typescript.tsserver.web.projectWideIntellisense.suppressSemanticErrors": false,
 } as const;
 
 interface CodeWorkbenchRuntime {
@@ -194,11 +196,23 @@ export async function layoutCodeWorkbench(): Promise<void> {
   await ensureSidebarWidth();
 }
 
+async function revealInExplorer(resource: URI | undefined): Promise<void> {
+  if (!resource) return;
+  const explorer = await getService(IExplorerService);
+  await explorer.select(resource, true);
+}
+
+async function revealActiveFileInExplorer(): Promise<void> {
+  const editorService = await getService(IEditorService);
+  await revealInExplorer(editorService.activeEditor?.resource);
+}
+
 async function openTargetFile(target: CodeWorkbenchTarget): Promise<void> {
   if (!target.absolutePath) return;
   const editorService = await getService(IEditorService);
+  const resource = URI.file(target.absolutePath);
   await editorService.openEditor({
-    resource: URI.file(target.absolutePath),
+    resource,
     options: {
       pinned: true,
       selection:
@@ -212,6 +226,7 @@ async function openTargetFile(target: CodeWorkbenchTarget): Promise<void> {
             },
     },
   });
+  await revealInExplorer(resource);
 }
 
 async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarget): Promise<void> {
@@ -312,6 +327,10 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
   });
   subscribeToThemeSyntax(() => {
     if (runtime.currentTarget) void applyTheme(runtime.currentTarget.appearance);
+  });
+  const editorService = await getService(IEditorService);
+  editorService.onDidActiveEditorChange(() => {
+    void revealActiveFileInExplorer();
   });
 }
 

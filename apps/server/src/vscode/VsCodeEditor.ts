@@ -82,6 +82,31 @@ const make = Effect.gen(function* () {
       );
   });
 
+  const resolveReadablePath = Effect.fn("VsCodeEditor.resolveReadablePath")(function* (
+    cwd: string,
+    relativePath: string,
+  ) {
+    const resolved = yield* resolvePath(cwd, relativePath).pipe(Effect.option);
+    if (resolved._tag === "Some") return resolved.value;
+    yield* knownWorkspaces
+      .assertContains(cwd)
+      .pipe(Effect.mapError((cause) => fail("The workspace is not available.", { cwd, cause })));
+    if (relativePath.length === 0 || relativePath === ".") {
+      return yield* fail("The path is outside the workspace.", { cwd, relativePath });
+    }
+    const root = yield* workspacePaths
+      .normalizeWorkspaceRoot(cwd)
+      .pipe(
+        Effect.mapError((cause) =>
+          fail("The workspace folder could not be opened.", { cwd, cause }),
+        ),
+      );
+    const absolutePath = path.isAbsolute(relativePath)
+      ? path.normalize(relativePath)
+      : path.resolve(root, relativePath);
+    return { absolutePath, relativePath };
+  });
+
   const readUserSettings: VsCodeEditor["Service"]["readUserSettings"] = Effect.fn(
     "VsCodeEditor.readUserSettings",
   )(function* () {
@@ -110,7 +135,7 @@ const make = Effect.gen(function* () {
   });
 
   const stat: VsCodeEditor["Service"]["stat"] = Effect.fn("VsCodeEditor.stat")(function* (input) {
-    const target = yield* resolvePath(input.cwd, input.relativePath);
+    const target = yield* resolveReadablePath(input.cwd, input.relativePath);
     const info = yield* fileSystem.stat(target.absolutePath).pipe(Effect.option);
     if (info._tag === "None") return null;
     const kind =
@@ -129,7 +154,7 @@ const make = Effect.gen(function* () {
       if (input.relativePath === "" || input.relativePath === ".") {
         return yield* fail("A folder cannot be opened as a file.", input);
       }
-      const target = yield* resolvePath(input.cwd, input.relativePath);
+      const target = yield* resolveReadablePath(input.cwd, input.relativePath);
       const info = yield* fileSystem
         .stat(target.absolutePath)
         .pipe(Effect.mapError((cause) => fail("The file could not be read.", { ...input, cause })));
