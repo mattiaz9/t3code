@@ -1,14 +1,19 @@
+import * as NodeModule from "node:module";
+
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { parse as parseYaml } from "yaml";
 import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
 import { IssueTrackerKind, type IssueTemplate } from "@t3tools/contracts/issue";
 import { IssueTrackerError } from "@t3tools/source-control-core/server/IssueTracker";
 
 import type * as Issues from "./issues.graphql.ts";
 import { toIssueTemplates } from "./gitHubIssueJson.ts";
+
+const { parse: parseYaml } = NodeModule.createRequire(import.meta.url)(
+  "yaml",
+) as typeof import("yaml");
 
 const YamlScalar = Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]).pipe(
   Schema.decodeTo(

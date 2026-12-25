@@ -148,6 +148,13 @@ records source locations.
 - The header is a `@container/chat-header`. Tab labels collapse to icons below 40rem of header
   width, and the breadcrumb's `max-w` uses the same breakpoint.
 - New panel toggles rendered in the header must stay hidden outside Chat.
+- The CLI stages the bundled language servers and the packages they load from disk, including
+  `jsonc-parser`, `yaml`, and `typescript-language-server`
+  (`scripts/lib/cli-external-packages.ts`). Node code that uses those packages must load them
+  with `createRequire`. An ESM import fails the CLI single-executable build.
+  `languageServerCatalog.ts` resolves the language servers with `createRequire` as well.
+  `vscode-jsonrpc` stays staged for those language servers, and the Copilot SDK bundle still
+  inlines it.
 
 ### Not covered
 

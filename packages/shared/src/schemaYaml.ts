@@ -1,19 +1,24 @@
+import * as NodeModule from "node:module";
+
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import * as SchemaIssue from "effect/SchemaIssue";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import {
-  YAMLParseError,
-  parse as parseYamlString,
-  stringify as stringifyYamlValue,
-  type CreateNodeOptions,
-  type DocumentOptions,
-  type ParseOptions,
-  type SchemaOptions,
-  type ToJSOptions,
-  type ToStringOptions,
+import type {
+  CreateNodeOptions,
+  DocumentOptions,
+  ParseOptions,
+  SchemaOptions,
+  ToJSOptions,
+  ToStringOptions,
 } from "yaml";
+
+const {
+  YAMLParseError,
+  parse: parseYamlString,
+  stringify: stringifyYamlValue,
+} = NodeModule.createRequire(import.meta.url)("yaml") as typeof import("yaml");
 
 export type YamlParseOptions = ParseOptions & DocumentOptions & SchemaOptions & ToJSOptions;
 export type YamlStringifyOptions = DocumentOptions &

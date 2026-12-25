@@ -1,3 +1,5 @@
+import * as NodeModule from "node:module";
+
 import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import { compareEntryNames, resolveEntryType } from "@t3tools/shared/directoryEntries";
 import * as Effect from "effect/Effect";
@@ -349,7 +351,9 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
     if (fileName.toLowerCase() !== "skill.md" || !fileName.endsWith(".md")) return;
     const contents = yield* readSkillFrontmatter(skillPath, budget);
     if (contents === undefined || !contents.includes("---")) return;
-    const { parse: parseYamlDocument } = yield* Effect.promise(() => import("yaml"));
+    const { parse: parseYamlDocument } = NodeModule.createRequire(import.meta.url)(
+      "yaml",
+    ) as typeof import("yaml");
     const skill = parseSkillFrontmatter(contents, fileName, parseYamlDocument);
     if (!skill || skillsByName.has(skill.name)) return;
     skillsByName.set(skill.name, {

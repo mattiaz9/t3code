@@ -1,5 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import -- readdir withFileTypes returns Dirents, which Effect's readDirectory does not
 import * as NodeFSP from "node:fs/promises";
+import * as NodeModule from "node:module";
 import {
   CheckpointScopeId,
   trimAsciiWhitespace,
@@ -427,7 +428,9 @@ const make = Effect.gen(function* () {
     function* (root: string) {
       const nodeModules = path.join(root, "node_modules");
       const text = yield* fs.readFileString(path.join(nodeModules, ".modules.yaml"));
-      const { parse: parseYaml } = yield* Effect.promise(() => import("yaml"));
+      const { parse: parseYaml } = NodeModule.createRequire(import.meta.url)(
+        "yaml",
+      ) as typeof import("yaml");
       const manifest = yield* decodePnpmModulesManifest(
         yield* Effect.try({
           try: () => parseYaml(text),

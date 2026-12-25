@@ -1,5 +1,7 @@
 // Scan skills without opening an ACP session and starting its MCP servers.
 
+import * as NodeModule from "node:module";
+
 import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import * as ByteSize from "effect/ByteSize";
 import { compareEntryNames, resolveEntryType } from "@t3tools/shared/directoryEntries";
@@ -219,7 +221,7 @@ const discoverSkillsInRoot = Effect.fn("discoverCursorSkillsInRoot")(function* (
           frontmatter = match
             ? parseSkillFrontmatter(
                 match[1] ?? "",
-                (yield* Effect.promise(() => import("yaml"))).parse,
+                (NodeModule.createRequire(import.meta.url)("yaml") as typeof import("yaml")).parse,
               )
             : { cliVisible: true };
         }

@@ -2,6 +2,8 @@
  * Reads the MCP servers agents load from their own config files, so Settings → Tools can offer
  * to add them to T3's list. Read-only: T3 never writes a provider's config.
  */
+import * as NodeModule from "node:module";
+
 import {
   type AgentMcpServer,
   type AgentMcpServerSource,
@@ -26,7 +28,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-import { parse as parseJsonc } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
 
 import { resolveClaudeHomePath } from "../provider/Drivers/ClaudeHome.ts";
@@ -34,6 +35,10 @@ import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
 import { deriveProviderInstanceConfigMap } from "../provider/ProviderInstanceRegistryHydration.ts";
 import * as ServerSettingsService from "../serverSettings.ts";
 import * as McpServerIcons from "./McpServerIcons.ts";
+
+// jsonc-parser stays on disk for the language servers the CLI stages beside it.
+const requireJsoncParser = NodeModule.createRequire(import.meta.url);
+const { parse: parseJsonc } = requireJsoncParser("jsonc-parser") as typeof import("jsonc-parser");
 
 /** One server as one config file states it. */
 export interface FoundMcpServer {

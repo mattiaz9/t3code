@@ -1,3 +1,5 @@
+import * as NodeModule from "node:module";
+
 import type { Settings as ClaudeSdkSettings } from "@anthropic-ai/claude-agent-sdk";
 import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import type { ClaudeSettings } from "@t3tools/contracts/settings";
@@ -1156,7 +1158,7 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
       const frontmatter: SkillFrontmatter = frontmatterMatch
         ? parseSkillFrontmatter(
             frontmatterMatch[1] ?? "",
-            (yield* Effect.promise(() => import("yaml"))).parse,
+            (NodeModule.createRequire(import.meta.url)("yaml") as typeof import("yaml")).parse,
           )
         : { kind: "missing" };
       if (frontmatter.kind === "malformed") {

@@ -33,6 +33,7 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
   "pyright",
   "fsevents",
   "yaml-language-server",
+  "typescript-language-server",
   "@vscode/l10n",
   "ajv",
   "ajv-draft-04",
@@ -77,6 +78,9 @@ export function isRuntimeExternalCliDependency(id: string): boolean {
 
 /** Use neverBundle: false from alwaysBundle means no opinion and leaves transitive packages bundled. */
 export function isExternalCliDependency(id: string): boolean {
+  // Copilot SDK is bundled and imports vscode-jsonrpc. Language servers still
+  // load their own copy from the staged sidecar.
+  if (id === "vscode-jsonrpc" || id.startsWith("vscode-jsonrpc/")) return false;
   return isRuntimeExternalCliDependency(id);
 }
 

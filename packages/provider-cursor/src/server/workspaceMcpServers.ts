@@ -1,4 +1,6 @@
 // The SDK leaves editor variables literal; agent-level stdio clients take precedence.
+import * as NodeModule from "node:module";
+
 import type { McpServerConfig } from "@cursor/sdk";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -7,7 +9,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
-import { parse as parseJsonc, type ParseError } from "jsonc-parser";
+import type { ParseError } from "jsonc-parser";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 // The SDK's own placeholder grammar: `${env:NAME}`, `${NAME}` and `${NAME:-default}`.
@@ -17,6 +19,10 @@ const WORKSPACE_VARIABLE_PATTERN =
 const WORKSPACE_PATH_PATTERN = /^\$\{(?:workspaceFolder|userHome)\}[\\/]/;
 // These exit when their script argument is missing; other arguments may be labels a server ignores.
 const SCRIPT_INTERPRETERS = new Set(["node", "bun", "tsx", "python", "python3"]);
+
+// jsonc-parser stays on disk for the language servers the CLI stages beside it.
+const requireJsoncParser = NodeModule.createRequire(import.meta.url);
+const { parse: parseJsonc } = requireJsoncParser("jsonc-parser") as typeof import("jsonc-parser");
 
 const StringRecord = Schema.Record(Schema.String, Schema.String);
 const CursorMcpFile = Schema.Struct({
