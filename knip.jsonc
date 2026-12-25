@@ -89,6 +89,11 @@
         "transcribe-cpp",
         // Required by name inside the cleanup tagger's inline worker.
         "onnxruntime-node",
+        // languageServerCatalog resolves these with createRequire so the CLI
+        // single-executable build can stage them from disk.
+        "pyright",
+        "typescript-language-server",
+        "yaml-language-server",
       ],
     },
     "apps/desktop": {
