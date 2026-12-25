@@ -1,4 +1,5 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { joinPath } from "@t3tools/shared/fileLinks";
 import {
@@ -138,7 +139,7 @@ export function openDiffFilePrimaryAction({
 
   // The code view needs the thread's folder. The sidebar file tab can still show the path.
   if (threadRef) {
-    useRightPanelStore.getState().openFile(threadRef, workspaceFilePath);
+    useRightPanelStore.getState().openFile(threadRef, projectPanelPath(workspaceFilePath));
     return;
   }
 
