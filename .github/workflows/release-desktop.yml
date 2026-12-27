@@ -884,6 +884,12 @@ jobs:
             --outfile=verify/verify-windows-desktop-artifact.mjs
           "$esbuild" scripts/smoke-cli-archive.ts --bundle --platform=node --format=esm \
             --target=node24 --banner:js="$banner" --outfile=verify/smoke-cli-archive.mjs
+          # schemaYaml loads yaml with createRequire, which esbuild leaves as a
+          # runtime require. The verify job has no install, so ship the package
+          # beside the bundle. Copy the real directory: pnpm's link would dangle.
+          yaml_src="$(node --input-type=module -e 'import { createRequire } from "node:module"; import { dirname } from "node:path"; import { realpathSync } from "node:fs"; const require = createRequire(process.cwd() + "/packages/shared/package.json"); console.log(realpathSync(dirname(require.resolve("yaml/package.json"))));')"
+          mkdir -p verify/node_modules
+          cp -R "$yaml_src" verify/node_modules/yaml
 
       - name: Upload verification inputs
         if: inputs.verify_runner != ''

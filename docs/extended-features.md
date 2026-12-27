@@ -157,7 +157,9 @@ records source locations.
   inlines it. Windows embeds that Linux CLI archive as the WSL runtime, so
   `validateWindowsPackagedPayload` must keep allowing package `bin.mjs` files under
   `node_modules` (`yaml` ships one). Reject only a server bundle `bin.mjs` outside
-  `node_modules`.
+  `node_modules`. The Windows verify job runs a bundled script with no install, so
+  `release-desktop.yml` must copy the real `yaml` package next to that bundle:
+  `schemaYaml` loads it with `createRequire`, which esbuild cannot inline.
 
 ### Not covered
 
