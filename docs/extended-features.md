@@ -222,10 +222,12 @@ merging, check that `release-desktop.yml` inputs, artifact names (`js-bundle`, `
 bundle job copies `apps/server/dist/client/.vite/manifest.json` to `vite-manifest.release.json`
 before that upload, the same step as `release.yml`. `release-desktop.yml` moves it back.
 GitHub's artifact upload drops the hidden `.vite` directory, so skipping the copy ships a
-client with no asset manifest. macOS
-legs run on `macos-15`. If GitHub cancels one before it starts, `release-fork-retry.yml`
-re-runs that release once. A leg that started and failed is not re-run. Keep that workflow's
-trigger when merging. Signing is optional: without the Apple and Azure secrets that
+client with no asset manifest. The macOS
+arm64 leg runs on `macos-15` so the launch check can open the arm64 app. The x64 leg runs on
+`macos-15-intel`, a separate hosted pool, so the two Mac builds do not both wait on arm64
+capacity. If GitHub cancels one before it starts, `release-fork-retry.yml` re-runs that
+release, up to five attempts. A leg that started and failed is not re-run. Keep that
+workflow's trigger when merging. Signing is optional: without the Apple and Azure secrets that
 `release-desktop.yml` reads, builds are unsigned and macOS cannot install in-app updates, so
 users download new versions by hand.
 Remote-server CLI updates still come from upstream (`packages/shared/src/cliRelease.ts`).

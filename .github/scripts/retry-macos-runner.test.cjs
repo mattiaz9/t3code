@@ -20,7 +20,7 @@ function macJob(label, overrides = {}) {
 test("retries macOS builds that never received a runner", () => {
   const decision = macosLegsToRetry([
     { name: "Build JS bundle", conclusion: "success", steps: [{ name: "Checkout" }] },
-    macJob("macOS x64"),
+    macJob("macOS x64", { labels: ["macos-15-intel"] }),
     macJob("macOS arm64"),
     {
       name: "Desktop Linux x64 / Build Linux x64",

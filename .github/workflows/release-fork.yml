@@ -192,6 +192,7 @@ jobs:
       matrix:
         include:
           # release-fork-retry.yml re-runs these if GitHub never assigns a runner.
+          # Keep arm64 on Apple Silicon: the launch check opens the arm64 app.
           - label: macOS arm64
             runner: macos-15
             platform: mac
@@ -203,8 +204,10 @@ jobs:
             launch_check: true
             verify_runner: ""
           # No CLI archive: Node single-executables are unsupported on x64 macOS.
+          # Intel runners are a separate pool from macos-15 arm64, so this leg
+          # does not compete with the arm64 launch-check build for those machines.
           - label: macOS x64
-            runner: macos-15
+            runner: macos-15-intel
             platform: mac
             target: dmg
             arch: x64
