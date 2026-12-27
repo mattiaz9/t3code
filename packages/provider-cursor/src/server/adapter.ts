@@ -3146,11 +3146,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
           const newText = t3OrchestrationPrompt({
             prompt: appendCursorSkillCatalog(
               yield* providerMessageTextWithAttachmentPaths({
-                text: yield* resolveCursorSkillText(
-                  rawText,
-                  cwd,
-                  turnInput.inlineContextLength,
-                ),
+                text: yield* resolveCursorSkillText(rawText, cwd, turnInput.inlineContextLength),
                 attachments: turnInput.message.attachments,
                 resolveAttachmentPath: host.resolveAttachmentPath,
                 resolveExtractedTextPath: host.resolveExtractedTextPath,

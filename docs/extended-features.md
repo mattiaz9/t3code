@@ -229,7 +229,8 @@ capacity. If GitHub cancels one before it starts, `release-fork-retry.yml` re-ru
 release, up to five attempts. A leg that started and failed is not re-run. Keep that
 workflow's trigger when merging. Signing is optional: without the Apple and Azure secrets that
 `release-desktop.yml` reads, builds are unsigned and macOS cannot install in-app updates, so
-users download new versions by hand.
+users download new versions by hand. Upstream's "Require signing for stable and nightly
+releases" step runs only on `pingdotgg/t3code`; keep that repository gate when merging.
 Remote-server CLI updates still come from upstream (`packages/shared/src/cliRelease.ts`).
 
 ## CI and pull request checks are off
