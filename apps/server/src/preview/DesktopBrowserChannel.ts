@@ -64,6 +64,13 @@ export class DesktopBrowserChannel extends Context.Service<
     ) => Effect.Effect<void>;
     /** Never fails. A failed write means a broken channel; the next backend starts with no turns. */
     readonly turn: (threadId: string, active: boolean) => Effect.Effect<void>;
+    readonly passkey: (input: {
+      readonly threadId: string;
+      readonly tabId: string;
+      readonly kind: "create" | "get";
+      readonly origin: string;
+      readonly publicKey: unknown;
+    }) => Effect.Effect<unknown>;
   }
 >()("t3/preview/DesktopBrowserChannel") {}
 
@@ -79,6 +86,7 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
   const shownReports = yield* PubSub.unbounded<string>();
   const loadFailures = new Map<string, PreviewAutomationLoadError>();
   const inbound = new Map<string, Queue.Queue<string>>();
+  const passkeyWaiters = new Map<string, (result: unknown) => void>();
   const writeLock = yield* Semaphore.make(1);
 
   const command = (message: DesktopBrowserCommandType) =>
@@ -131,6 +139,14 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
           if (event.recording) recordingTabs.add(id);
           else recordingTabs.delete(id);
           return Effect.void;
+        case "passkeyResult": {
+          const waiter = passkeyWaiters.get(event.requestId);
+          if (waiter) {
+            passkeyWaiters.delete(event.requestId);
+            waiter(event.result);
+          }
+          return Effect.void;
+        }
       }
     }),
     Effect.catchCause((cause) => Effect.logWarning("desktop browser channel stopped", { cause })),
@@ -264,6 +280,13 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
     viewerSize: Effect.fn("DesktopBrowserChannel.viewerSize")(function (key, size) {
       return command({ type: "viewerSize", ...key, size });
     }),
+    passkey: Effect.fn("DesktopBrowserChannel.passkey")(function* (input) {
+      const requestId = NodeCrypto.randomUUID();
+      const result = Promise.withResolvers<unknown>();
+      passkeyWaiters.set(requestId, result.resolve);
+      yield* command({ type: "passkey", requestId, ...input });
+      return yield* Effect.promise(() => result.promise);
+    }),
   });
 });
 
@@ -294,6 +317,9 @@ const make = Effect.gen(function* () {
       }),
       viewerSize: Effect.fn("DesktopBrowserChannel.viewerSize")(function () {
         return Effect.void;
+      }),
+      passkey: Effect.fn("DesktopBrowserChannel.passkey")(function () {
+        return Effect.succeed({ success: false, error: "NotAllowedError" });
       }),
       isShown: () => false,
       isRecording: () => false,

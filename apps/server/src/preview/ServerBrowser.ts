@@ -14,6 +14,10 @@ import {
   resolveBrowserProfiles,
 } from "@t3tools/contracts/browserProfile";
 import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
+import type {
+  ElementSourcePickResult,
+  PreviewAnnotationSubmissionResult,
+} from "@t3tools/contracts/ipc";
 import {
   DEFAULT_BROWSER_RECORDING_FRAME_RATE,
   FILL_PREVIEW_VIEWPORT,
@@ -26,6 +30,7 @@ import {
   type PreviewEvent,
   type PreviewNavStatus,
   type PreviewSessionSnapshot,
+  previewEngineOf,
   type PreviewViewportSetting,
   type PreviewAppearancePreference,
 } from "@t3tools/contracts/preview";
@@ -93,6 +98,18 @@ import * as PreviewManager from "./Manager.ts";
 import * as ServerBrowserPage from "./ServerBrowserPage.ts";
 import * as PreviewBrowser from "./PreviewBrowser.ts";
 import * as PreviewBrowserHost from "./PreviewBrowserHost.ts";
+import { createPlaywrightEngineSession } from "./PlaywrightEngineSession.ts";
+import {
+  installPreviewEnginePasskeys,
+  previewEngineOrigin,
+  previewEngineRpIdAllowed,
+} from "./PreviewEnginePasskeys.ts";
+import {
+  cancelStreamedPick,
+  locateStreamedElement,
+  pickStreamedElement,
+} from "./PreviewStreamPicker.ts";
+import { applyPreviewEngineStorage, exportPreviewEngineStorage } from "./PreviewEngineStorage.ts";
 import {
   grantPreviewPermissions,
   pagePainting,
@@ -344,6 +361,25 @@ export class ServerBrowser extends Context.Service<
       readonly downloadId: string;
     }) => Effect.Effect<Option.Option<{ readonly path: string; readonly fileName: string }>>;
 
+    readonly pickElement: (input: {
+      readonly threadId: string;
+      readonly tabId: string;
+    }) => Effect.Effect<
+      PreviewAnnotationSubmissionResult | null,
+      ServerBrowserTabNotFoundError | ServerBrowserLaunchError
+    >;
+    readonly locateElement: (input: {
+      readonly threadId: string;
+      readonly tabId: string;
+    }) => Effect.Effect<
+      ElementSourcePickResult | null,
+      ServerBrowserTabNotFoundError | ServerBrowserLaunchError
+    >;
+    readonly cancelPick: (input: {
+      readonly threadId: string;
+      readonly tabId: string;
+    }) => Effect.Effect<void, ServerBrowserTabNotFoundError | ServerBrowserLaunchError>;
+
     readonly clearProfile: (profileId: string) => Effect.Effect<void, PreviewClearProfileError>;
 
     readonly profileReporter: Effect.Effect<ProfileReporter, never, Scope.Scope>;
@@ -445,6 +481,7 @@ interface ServerTab {
   readonly desktopMissed: boolean;
   readonly profileId: string | undefined;
   readonly openerTabId: string | undefined;
+  engine: ReturnType<typeof previewEngineOf>;
 
   readonly downloads: Array<ServerDownload>;
   fileChooser: {
@@ -645,6 +682,7 @@ const make = Effect.gen(function* () {
   const contextsProvider = yield* ServerBrowserContextsProvider;
   const contexts = contextsProvider.create({
     profilesDir: NodePath.join(config.stateDir, "server-browser", "profiles"),
+    stateDir: config.stateDir,
     idleBrowserMs: 5 * 60_000,
     executable: () => runPromise(previewBrowser.executable),
     chrome: { version: PreviewBrowser.VERSION, platform: host.platform },
@@ -707,7 +745,9 @@ const make = Effect.gen(function* () {
       if (tab.isolatedContext) await tab.page.context().close().catch(Function.constVoid);
       const { sessions } = await runPromise(manager.list({ threadId: tab.threadId }));
       const snapshot = sessions.find(
-        (session) => session.tabId === tab.tabId && session.runtime === "server",
+        (session) =>
+          session.tabId === tab.tabId &&
+          (session.runtime === "server" || previewEngineOf(session) !== "chromium"),
       );
       if (!snapshot) {
         throw new ServerBrowserTabNotFoundError({ threadId: tab.threadId, tabId: tab.tabId });
@@ -1195,7 +1235,7 @@ const make = Effect.gen(function* () {
   };
 
   const desktopRenders = (snapshot: PreviewSessionSnapshot) =>
-    desktopChannel.available && !snapshot.headless
+    previewEngineOf(snapshot) === "chromium" && desktopChannel.available && !snapshot.headless
       ? runPromise(
           Effect.gen(function* () {
             const key = { threadId: snapshot.threadId, tabId: snapshot.tabId };
@@ -1262,7 +1302,7 @@ const make = Effect.gen(function* () {
     // Attaching over CDP emulates a light scheme; a tab on System follows the desktop's.
     if (desktop) await desktop.page.emulateMedia({ colorScheme: null });
     // Otherwise a desktop that attaches late, or has no channel to draw it, shows its own page.
-    if (!desktop) {
+    if (!desktop && previewEngineOf(snapshot) === "chromium") {
       await runPromise(
         manager
           .markHeadless({ threadId: ThreadId.make(snapshot.threadId), tabId: snapshot.tabId })
@@ -1280,13 +1320,43 @@ const make = Effect.gen(function* () {
       (await contexts.contextFor(
         snapshot.profileId ?? "default",
         isolatedContext ? tabKey(snapshot.threadId, snapshot.tabId) : undefined,
+        previewEngineOf(snapshot),
       ));
     if (isolatedContext) opened.push(() => context.close());
     if (adopted?.page.isClosed()) throw new Error("The popup closed before it opened.");
     const page = adopted?.page ?? desktop?.page ?? (await context.newPage());
     if (!desktop) opened.push(() => page.close());
-    if (!desktop) await contextsProvider.grantPreviewPermissions(context, page);
-    const cdp = await context.newCDPSession(page);
+    const engine = previewEngineOf(snapshot);
+    if (!desktop && engine === "chromium")
+      await contextsProvider.grantPreviewPermissions(context, page);
+    if (engine !== "chromium") {
+      await installPreviewEnginePasskeys(page, async ({ kind, publicKey }) => {
+        const origin = previewEngineOrigin(page.url());
+        if (origin === null) return { success: false, error: "NotAllowedError" };
+        const rpId =
+          typeof publicKey === "object" && publicKey !== null
+            ? kind === "create"
+              ? (publicKey as { rp?: { id?: string } }).rp?.id
+              : (publicKey as { rpId?: string }).rpId
+            : undefined;
+        if (!previewEngineRpIdAllowed(origin, rpId)) {
+          return { success: false, error: "SecurityError" };
+        }
+        return runPromise(
+          desktopChannel.passkey({
+            threadId: snapshot.threadId,
+            tabId: snapshot.tabId,
+            kind,
+            origin,
+            publicKey,
+          }),
+        );
+      });
+    }
+    const cdp =
+      engine === "chromium"
+        ? await context.newCDPSession(page)
+        : createPlaywrightEngineSession(page);
     // Tried on Linux only. A page that does not draw again after a stop is lost to everyone.
     const setPainting = desktop || host.platform !== "linux" ? undefined : await pagePainting(page);
     page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS);
@@ -1325,6 +1395,7 @@ const make = Effect.gen(function* () {
       desktopMissed: adopted?.desktopMissed ?? (desktopChannel.available && desktop === null),
       profileId: snapshot.profileId,
       openerTabId: adopted?.openerTabId,
+      engine: previewEngineOf(snapshot),
       downloads: [],
       fileChooser: null,
       dialog: null,
@@ -1987,7 +2058,9 @@ const make = Effect.gen(function* () {
     if (existing) return existing;
     const { sessions } = yield* manager.list({ threadId: ThreadId.make(threadId) });
     const snapshot = sessions.find(
-      (session) => session.tabId === tabId && session.runtime === "server",
+      (session) =>
+        session.tabId === tabId &&
+        (session.runtime === "server" || previewEngineOf(session) !== "chromium"),
     );
     if (!snapshot) return yield* new ServerBrowserTabNotFoundError({ threadId, tabId });
     return yield* Effect.tryPromise({
@@ -2405,6 +2478,13 @@ const make = Effect.gen(function* () {
       url: statusUrl,
       title,
       loading: tab.loading,
+      engine: tab.engine,
+      enginesAvailable: desktopChannel.available ? ["chromium", "webkit", "firefox"] : ["chromium"],
+      ...(tab.engine === "chromium"
+        ? {}
+        : {
+            engineDisclaimer: "A WebKit or Firefox pass is not a real Safari or Firefox result.",
+          }),
       ...(loadError ? { loadError } : {}),
       control: {
         owner: tabOwner(tab),
@@ -2427,6 +2507,7 @@ const make = Effect.gen(function* () {
           ownedByCaller: candidate.control.agentId === agentSessionId,
           visible: candidate === tab ? visible : isVisible(candidate),
           ...(candidate.profileId === undefined ? {} : { profileId: candidate.profileId }),
+          engine: candidate.engine,
         })),
       ...profileStatus(),
       downloads: tab.downloads.map(({ fileName, path, sizeBytes, url, completedAt }) => ({
@@ -3328,6 +3409,24 @@ const make = Effect.gen(function* () {
         await applyRendering(tab, snapshot);
         return { tabId: tab.tabId, colorScheme };
       }
+      case "setEngine": {
+        if (!desktopChannel.available) {
+          throw new ServerBrowserPage.ServerBrowserOperationError({
+            tag: "PreviewAutomationExecutionError",
+            message:
+              "Engine switching is available in the desktop app. This host stays on Chromium.",
+          });
+        }
+        if (tab.control.controller !== null) {
+          throw new ServerBrowserPage.ServerBrowserOperationError({
+            tag: "PreviewAutomationExecutionError",
+            message: "The person using this tab has control. Ask them to switch engines.",
+          });
+        }
+        const { engine } = input as { engine: "chromium" | "webkit" | "firefox" };
+        await runPromise(manager.setEngine({ threadId: tab.threadId, tabId: tab.tabId, engine }));
+        return statusWithTitle(tabs.get(tabKey(tab.threadId, tab.tabId)), request.agentSessionId);
+      }
       case "snapshot": {
         const snapshotInput = input as PreviewAutomationSnapshotInput | undefined;
         const rendering = {
@@ -3423,7 +3522,10 @@ const make = Effect.gen(function* () {
 
   const mirrorManagerEvent = (event: PreviewEvent) =>
     Effect.promise(async () => {
-      if (event.type === "opened" && event.snapshot.runtime === "server") {
+      if (
+        event.type === "opened" &&
+        (event.snapshot.runtime === "server" || previewEngineOf(event.snapshot) !== "chromium")
+      ) {
         const key = tabKey(event.snapshot.threadId, event.snapshot.tabId);
         if (event.snapshot.automationOwner === undefined || pendingTabs.has(key) || tabs.has(key))
           await ensureTab(event.snapshot).catch(Function.constVoid);
@@ -3440,6 +3542,28 @@ const make = Effect.gen(function* () {
         return;
       }
       if (event.type === "resized") {
+        if (previewEngineOf(event.snapshot) !== tab.engine) {
+          const previous = tab.engine;
+          const storage = await exportPreviewEngineStorage(tab.page).catch(() => null);
+          dropTab(tab, false);
+          try {
+            const next = await ensureTab(event.snapshot);
+            if (storage) await applyPreviewEngineStorage(next.page, storage);
+          } catch (cause) {
+            const restored = await runPromise(
+              manager
+                .setEngine({
+                  threadId: ThreadId.make(event.snapshot.threadId),
+                  tabId: event.snapshot.tabId,
+                  engine: previous,
+                })
+                .pipe(Effect.orElseSucceed(() => event.snapshot)),
+            );
+            await ensureTab({ ...restored, engine: previous }).catch(Function.constVoid);
+            runFork(Effect.logWarning("server preview could not switch engines", { cause }));
+          }
+          return;
+        }
         const setting = event.snapshot.viewport ?? FILL_PREVIEW_VIEWPORT;
         // Desktop tabs record the setting at once, so status need not wait behind an agent action.
         if (tab.desktop) tab.setting = setting;
@@ -4286,12 +4410,40 @@ const make = Effect.gen(function* () {
       catch: (cause) => new PreviewClearProfileError({ profileId, cause }),
     });
 
+  const pickElement: ServerBrowser["Service"]["pickElement"] = Effect.fn(
+    "ServerBrowser.pickElement",
+  )(function* (input) {
+    const tab = yield* findTab(input.threadId, input.tabId);
+    return yield* Effect.tryPromise({
+      try: () => pickStreamedElement(tab.page),
+      catch: (cause) => new ServerBrowserLaunchError({ cause }),
+    });
+  });
+  const locateElement: ServerBrowser["Service"]["locateElement"] = Effect.fn(
+    "ServerBrowser.locateElement",
+  )(function* (input) {
+    const tab = yield* findTab(input.threadId, input.tabId);
+    return yield* Effect.tryPromise({
+      try: () => locateStreamedElement(tab.page),
+      catch: (cause) => new ServerBrowserLaunchError({ cause }),
+    });
+  });
+  const cancelPick: ServerBrowser["Service"]["cancelPick"] = Effect.fn("ServerBrowser.cancelPick")(
+    function* (input) {
+      const tab = yield* findTab(input.threadId, input.tabId);
+      yield* Effect.promise(() => cancelStreamedPick(tab.page));
+    },
+  );
+
   return ServerBrowser.of({
     attachViewer,
     clearProfile,
     profileReporter,
     openDownload,
     answerFileChooser,
+    pickElement,
+    locateElement,
+    cancelPick,
   });
 });
 

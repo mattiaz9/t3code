@@ -5137,6 +5137,13 @@
       }
     ]
   ],
+  "338464645a98889b": [
+    [
+      "status",
+      "select",
+      { "completed": "Switched preview browser engine", "declined": "Declined to switch preview browser engine", "failed": "Failed to switch preview browser engine", "inProgress": "Switching preview browser engine", "other": "Switching preview browser engine", "stopped": "Stopped switching preview browser engine" }
+    ]
+  ],
   "39d9f538dcb99b23": [
     [
       "status",
@@ -5720,6 +5727,7 @@
   "f8f2d030df0575d0": "Выполнить скрипт в браузере предпросмотра",
   "66cfa2b205f47297": "Дождаться страницы предпросмотра",
   "4ee5dc198fa1142b": "Настроить оформление браузера предпросмотра",
+  "73300eb4a69ecc0d": "Switch preview browser engine",
   "0449dbaf4b856fcd": "Начать запись браузера предпросмотра",
   "7eaa841d81fefcf1": "Остановить запись браузера предпросмотра",
   "f2e60853b738f9df": "Список симуляторов и эмуляторов",

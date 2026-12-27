@@ -1852,6 +1852,13 @@
       }
     ]
   ],
+  "338464645a98889b": [
+    [
+      "status",
+      "select",
+      { "completed": "Switched preview browser engine", "declined": "Declined to switch preview browser engine", "failed": "Failed to switch preview browser engine", "inProgress": "Switching preview browser engine", "other": "Switching preview browser engine", "stopped": "Stopped switching preview browser engine" }
+    ]
+  ],
   "39d9f538dcb99b23": [
     [
       "status",
@@ -2460,6 +2467,7 @@
   "f8f2d030df0575d0": "プレビューブラウザーでスクリプトを評価",
   "66cfa2b205f47297": "プレビューページを待機",
   "4ee5dc198fa1142b": "プレビューブラウザーの外観を設定",
+  "73300eb4a69ecc0d": "Switch preview browser engine",
   "0449dbaf4b856fcd": "プレビューブラウザーの録画を開始",
   "7eaa841d81fefcf1": "プレビューブラウザーの録画を停止",
   "f2e60853b738f9df": "シミュレーターとエミュレーターを一覧表示",
@@ -13104,5 +13112,9 @@
   "bb1270b2126e33f3": [["count"], " 個の環境"],
   "7411bdeb7cecff5d": [["environment"], " の他のクライアントをすべてサインアウトしますか？"],
   "a3ba97233cdeb61c": [["count"], " 個の環境で他のクライアントをすべてサインアウトしますか？"],
-  "5effc6199cade99e": ["他のマシンからのリンクは使えなくなります：", ["machines"], "。"]
+  "5effc6199cade99e": ["他のマシンからのリンクは使えなくなります：", ["machines"], "。"],
+  "da632a9ce0ea8963": "Browser engine",
+  "2085113c10cffa42": "Chromium",
+  "4f5adead39701d13": "WebKit",
+  "f81a68e48a8b557c": "Firefox"
 }

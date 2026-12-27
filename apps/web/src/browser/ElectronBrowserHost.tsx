@@ -2,7 +2,7 @@ import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { DesktopPreviewBridge, DesktopPreviewOpenLinkEvent } from "@t3tools/contracts/ipc";
-import { FILL_PREVIEW_VIEWPORT } from "@t3tools/contracts/preview";
+import { FILL_PREVIEW_VIEWPORT, previewEngineOf } from "@t3tools/contracts/preview";
 import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { type ComponentProps, useState } from "react";
@@ -41,8 +41,9 @@ function hostedBrowserSessions(
       ? Object.values(previewState.sessions)
           .filter(
             (snapshot) =>
-              snapshot.runtime !== "server" ||
-              rendersServerTabNatively(threadRef.environmentId, primaryEnvironmentId, snapshot),
+              previewEngineOf(snapshot) === "chromium" &&
+              (snapshot.runtime !== "server" ||
+                rendersServerTabNatively(threadRef.environmentId, primaryEnvironmentId, snapshot)),
           )
           .map((snapshot) => ({
             threadRef,

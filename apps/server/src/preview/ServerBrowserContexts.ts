@@ -1,5 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Owns Playwright resources and their idle timer outside the Effect runtime.
 import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts/browserProfile";
+import type { PreviewBrowserEngine } from "@t3tools/contracts/preview";
 import * as Function from "effect/Function";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeModule from "node:module";
@@ -8,6 +9,11 @@ import * as NodePath from "node:path";
 import type { Browser, BrowserContext, BrowserType, CDPSession, Page } from "playwright-core";
 
 import { rawAsset } from "../rawAsset.ts";
+import {
+  installPreviewEngine,
+  isInstallablePreviewEngine,
+  previewEngineBrowsersPath,
+} from "./PreviewEngineBrowsers.ts";
 import { sandboxDisabled } from "./PreviewBrowserHost.ts";
 
 // Playwright needs its files on disk. createRequire also resolves it from a Node SEA executable.
@@ -57,6 +63,7 @@ const stubWorkerBadges = (client: Browser | BrowserContext) => {
 
 interface Options {
   readonly profilesDir: string;
+  readonly stateDir?: string;
   readonly executable: () => Promise<string>;
   /**
    * A path that starts `executable`, such as one that moves Chrome out of the server's cgroup.
@@ -338,16 +345,20 @@ export class ServerBrowserContexts {
     await browser.close().catch(Function.constVoid);
   }
 
-  contextFor(profileId: string, isolationKey?: string): Promise<BrowserContext> {
+  contextFor(
+    profileId: string,
+    isolationKey?: string,
+    engine: PreviewBrowserEngine = "chromium",
+  ): Promise<BrowserContext> {
     if (this.closing) return Promise.reject(new Error("The preview browser is closed."));
-    const key = JSON.stringify([profileId, isolationKey ?? null]);
+    const key = JSON.stringify([engine, profileId, isolationKey ?? null]);
     const cached = this.contexts.get(key);
     if (cached) return cached;
-    const cleared = this.clearing.get(key)?.catch(Function.constVoid) ?? Promise.resolve();
+    const cleared = this.clearing.get(profileId)?.catch(Function.constVoid) ?? Promise.resolve();
     const pending = cleared
       .then(() => {
         if (this.closing) throw new Error("The preview browser is closed.");
-        return this.createContext(profileId, isolationKey);
+        return this.createContext(profileId, isolationKey, engine);
       })
       .then(async (context) => {
         context.on("close", () => {
@@ -359,7 +370,9 @@ export class ServerBrowserContexts {
           await context.close().catch(Function.constVoid);
           throw new Error("The preview browser is closed.");
         }
-        await context.addInitScript(PASSKEYS_SCRIPT);
+        if (!key.startsWith('["webkit"') && !key.startsWith('["firefox"')) {
+          await context.addInitScript(PASSKEYS_SCRIPT);
+        }
         return context;
       });
     this.contexts.set(key, pending);
@@ -369,8 +382,15 @@ export class ServerBrowserContexts {
     return pending;
   }
 
-  private async createContext(profileId: string, isolationKey?: string) {
+  private async createContext(
+    profileId: string,
+    isolationKey?: string,
+    engine: PreviewBrowserEngine = "chromium",
+  ) {
     const contextOptions = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 };
+    if (engine !== "chromium") {
+      return this.engineContext(engine, profileId, isolationKey, contextOptions);
+    }
     if (isolationKey !== undefined || profileId === INCOGNITO_BROWSER_PROFILE_ID) {
       return this.sharedContext(contextOptions);
     }
@@ -387,6 +407,32 @@ export class ServerBrowserContexts {
     );
     stubWorkerBadges(context);
     return context;
+  }
+
+  private async engineContext(
+    engine: PreviewBrowserEngine,
+    profileId: string,
+    isolationKey: string | undefined,
+    contextOptions: { viewport: { width: number; height: number }; deviceScaleFactor: number },
+  ) {
+    if (!isInstallablePreviewEngine(engine)) {
+      throw new Error(`Preview engine ${engine} cannot be launched through Playwright.`);
+    }
+    const stateDir = this.options.stateDir ?? NodePath.dirname(this.options.profilesDir);
+    const browsersPath = previewEngineBrowsersPath(stateDir);
+    await installPreviewEngine(browsersPath, engine);
+    const playwright = loadPlaywright();
+    const browserType = engine === "webkit" ? playwright.webkit : playwright.firefox;
+    const directory = NodePath.join(
+      this.profileDirectory(profileId),
+      isolationKey === undefined ? engine : `${engine}-${isolationKey}`,
+    );
+    await this.fs().mkdir(directory, { recursive: true });
+    return browserType.launchPersistentContext(directory, {
+      ...contextOptions,
+      headless: true,
+      env: { ...(this.options.env ?? process.env), PLAYWRIGHT_BROWSERS_PATH: browsersPath },
+    });
   }
 
   private profileDirectory(profileId: string) {
@@ -424,23 +470,24 @@ export class ServerBrowserContexts {
 
   async clearProfile(profileId: string) {
     if (profileId === INCOGNITO_BROWSER_PROFILE_ID) return;
-    const key = JSON.stringify([profileId, null]);
-    const existing = this.clearing.get(key);
+    const existing = this.clearing.get(profileId);
     if (existing) return existing;
     const clearing = (async () => {
-      const pending = this.contexts.get(key);
-      if (pending) {
+      const pending = [...this.contexts.entries()].filter(([key]) => {
+        const parsed = JSON.parse(key) as [string, string, string | null];
+        return parsed[1] === profileId && parsed[2] === null;
+      });
+      for (const [key, context] of pending) {
         this.contexts.delete(key);
-        const context = await pending.catch(() => undefined);
-        await context?.close();
+        await context.then((opened) => opened.close()).catch(Function.constVoid);
       }
       await this.fs().rm(this.profileDirectory(profileId), { recursive: true, force: true });
     })();
-    this.clearing.set(key, clearing);
+    this.clearing.set(profileId, clearing);
     try {
       await clearing;
     } finally {
-      if (this.clearing.get(key) === clearing) this.clearing.delete(key);
+      if (this.clearing.get(profileId) === clearing) this.clearing.delete(profileId);
     }
   }
 

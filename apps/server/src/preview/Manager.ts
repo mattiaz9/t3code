@@ -8,6 +8,7 @@ import {
   type PreviewReportStatusInput,
   type PreviewResizeInput,
   type PreviewAdjustInput,
+  type PreviewSetEngineInput,
   type PreviewSessionSnapshot,
   PreviewInvalidUrlError,
   FILL_PREVIEW_VIEWPORT,
@@ -59,6 +60,9 @@ export class PreviewManager extends Context.Service<
     ) => Effect.Effect<PreviewSessionSnapshot, PreviewError>;
     readonly adjust: (
       input: PreviewAdjustInput,
+    ) => Effect.Effect<PreviewSessionSnapshot, PreviewError>;
+    readonly setEngine: (
+      input: PreviewSetEngineInput,
     ) => Effect.Effect<PreviewSessionSnapshot, PreviewError>;
     readonly close: (input: PreviewCloseInput) => Effect.Effect<void, PreviewError>;
     /** Runs before closed events publish, while clients still own their page surfaces. */
@@ -350,6 +354,34 @@ export const make = Effect.gen(function* PreviewManagerMake() {
     },
   );
 
+  const setEngine: PreviewManager["Service"]["setEngine"] = Effect.fn("PreviewManager.setEngine")(
+    function* (input) {
+      return yield* mutateExistingSession(
+        input.threadId,
+        input.tabId,
+        Effect.fn("PreviewManager.setEngineSession")(function* (session) {
+          const updatedAt = yield* currentIsoTimestamp;
+          const snapshot: PreviewSessionSnapshot = {
+            ...session,
+            engine: input.engine,
+            updatedAt,
+          };
+          return {
+            next: snapshot,
+            emit: {
+              type: "resized",
+              threadId: session.threadId,
+              tabId: session.tabId,
+              createdAt: snapshot.updatedAt,
+              snapshot,
+            },
+            result: snapshot,
+          };
+        }),
+      );
+    },
+  );
+
   const adjust: PreviewManager["Service"]["adjust"] = Effect.fn("PreviewManager.adjust")(
     function* (input) {
       return yield* mutateExistingSession(
@@ -482,6 +514,7 @@ export const make = Effect.gen(function* PreviewManagerMake() {
     announce,
     resize,
     adjust,
+    setEngine,
     close,
     registerBeforeClose,
     list,

@@ -481,6 +481,7 @@ const dependencies = Layer.mergeAll(
     pointer: () => Effect.void,
     viewerSize: () => Effect.void,
     turn: () => Effect.void,
+    passkey: () => Effect.succeed({ success: false, error: "NotAllowedError" }),
   }),
   PreviewAgentActivity.layer,
   fakeContextsLayer,

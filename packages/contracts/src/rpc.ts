@@ -388,8 +388,11 @@ import {
   PreviewReportStatusInput,
   PreviewResizeInput,
   PreviewAdjustInput,
+  PreviewSetEngineInput,
+  PreviewPickInput,
   PreviewSessionSnapshot,
 } from "./preview.ts";
+import { ElementSourcePickResultSchema, PreviewAnnotationSubmissionResultSchema } from "./ipc.ts";
 import {
   DeviceActionInput,
   DeviceCloseInput,
@@ -650,6 +653,10 @@ export const WS_METHODS = {
   previewOpen: "preview.open",
   previewResize: "preview.resize",
   previewAdjust: "preview.adjust",
+  previewSetEngine: "preview.setEngine",
+  previewPickElement: "preview.pickElement",
+  previewLocateElement: "preview.locateElement",
+  previewCancelPick: "preview.cancelPick",
   previewClose: "preview.close",
   previewList: "preview.list",
   previewClearProfile: "preview.clearProfile",
@@ -2331,6 +2338,29 @@ const WsPreviewAdjustRpc = Rpc.make(WS_METHODS.previewAdjust, {
   error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
 });
 
+const WsPreviewSetEngineRpc = Rpc.make(WS_METHODS.previewSetEngine, {
+  payload: PreviewSetEngineInput,
+  success: PreviewSessionSnapshot,
+  error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
+});
+
+const WsPreviewPickElementRpc = Rpc.make(WS_METHODS.previewPickElement, {
+  payload: PreviewPickInput,
+  success: Schema.NullOr(PreviewAnnotationSubmissionResultSchema),
+  error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
+});
+
+const WsPreviewLocateElementRpc = Rpc.make(WS_METHODS.previewLocateElement, {
+  payload: PreviewPickInput,
+  success: Schema.NullOr(ElementSourcePickResultSchema),
+  error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
+});
+
+const WsPreviewCancelPickRpc = Rpc.make(WS_METHODS.previewCancelPick, {
+  payload: PreviewPickInput,
+  error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
+});
+
 const WsPreviewCloseRpc = Rpc.make(WS_METHODS.previewClose, {
   payload: PreviewCloseInput,
   error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
@@ -3116,6 +3146,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsPreviewOpenRpc,
   WsPreviewResizeRpc,
   WsPreviewAdjustRpc,
+  WsPreviewSetEngineRpc,
+  WsPreviewPickElementRpc,
+  WsPreviewLocateElementRpc,
+  WsPreviewCancelPickRpc,
   WsPreviewCloseRpc,
   WsPreviewListRpc,
   WsPreviewClearProfileRpc,

@@ -1825,6 +1825,13 @@
       }
     ]
   ],
+  "338464645a98889b": [
+    [
+      "status",
+      "select",
+      { "completed": "Switched preview browser engine", "declined": "Declined to switch preview browser engine", "failed": "Failed to switch preview browser engine", "inProgress": "Switching preview browser engine", "other": "Switching preview browser engine", "stopped": "Stopped switching preview browser engine" }
+    ]
+  ],
   "39d9f538dcb99b23": [
     [
       "status",
@@ -2446,6 +2453,7 @@
   "f8f2d030df0575d0": "Évaluer un script dans le navigateur d’aperçu",
   "66cfa2b205f47297": "Attendre la page d’aperçu",
   "4ee5dc198fa1142b": "Régler l’apparence du navigateur d’aperçu",
+  "73300eb4a69ecc0d": "Switch preview browser engine",
   "0449dbaf4b856fcd": "Démarrer l’enregistrement du navigateur d’aperçu",
   "7eaa841d81fefcf1": "Arrêter l’enregistrement du navigateur d’aperçu",
   "f2e60853b738f9df": "Lister les simulateurs et émulateurs",
@@ -13081,5 +13089,9 @@
   "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
   "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
   "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
-  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."]
+  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
+  "da632a9ce0ea8963": "Browser engine",
+  "2085113c10cffa42": "Chromium",
+  "4f5adead39701d13": "WebKit",
+  "f81a68e48a8b557c": "Firefox"
 }

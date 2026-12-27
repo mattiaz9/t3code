@@ -27,6 +27,12 @@ export const DesktopBrowserEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("shown"), ...TabKey, shown: Schema.Boolean }),
   /** The desktop app's own recorder, which can film a tab that is not on screen, started or stopped. */
   Schema.Struct({ type: Schema.Literal("recording"), ...TabKey, recording: Schema.Boolean }),
+  Schema.Struct({
+    type: Schema.Literal("passkeyResult"),
+    ...TabKey,
+    requestId: TrimmedNonEmptyString,
+    result: Schema.Unknown,
+  }),
 ]);
 export type DesktopBrowserEvent = typeof DesktopBrowserEvent.Type;
 
@@ -51,6 +57,14 @@ export const DesktopBrowserCommand = Schema.Union([
     type: Schema.Literal("turn"),
     threadId: TrimmedNonEmptyString,
     active: Schema.Boolean,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("passkey"),
+    ...TabKey,
+    requestId: TrimmedNonEmptyString,
+    kind: Schema.Literals(["create", "get"]),
+    origin: Schema.String,
+    publicKey: Schema.Unknown,
   }),
 ]);
 export type DesktopBrowserCommand = typeof DesktopBrowserCommand.Type;

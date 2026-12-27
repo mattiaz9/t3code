@@ -1,7 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
-import type { PreviewRuntime, PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import {
+  previewEngineOf,
+  type PreviewRuntime,
+  type PreviewSessionSnapshot,
+} from "@t3tools/contracts/preview";
 import * as Atom from "effect/reactivity/Atom";
 
 import { environmentCatalog } from "~/connection/catalog";
@@ -69,10 +73,11 @@ export function usePreviewAvailable(environmentId: EnvironmentId | null): boolea
 export function rendersServerTabNatively(
   environmentId: EnvironmentId,
   primaryEnvironmentId: EnvironmentId | null,
-  snapshot: Pick<PreviewSessionSnapshot, "runtime" | "headless"> | null | undefined,
+  snapshot: Pick<PreviewSessionSnapshot, "runtime" | "headless" | "engine"> | null | undefined,
 ): boolean {
   return (
     isElectron &&
+    previewEngineOf(snapshot) === "chromium" &&
     snapshot?.runtime === "server" &&
     !snapshot.headless &&
     primaryEnvironmentId !== null &&

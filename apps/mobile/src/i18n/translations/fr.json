@@ -4861,6 +4861,13 @@
       }
     ]
   ],
+  "338464645a98889b": [
+    [
+      "status",
+      "select",
+      { "completed": "Switched preview browser engine", "declined": "Declined to switch preview browser engine", "failed": "Failed to switch preview browser engine", "inProgress": "Switching preview browser engine", "other": "Switching preview browser engine", "stopped": "Stopped switching preview browser engine" }
+    ]
+  ],
   "39d9f538dcb99b23": [
     [
       "status",
@@ -5521,6 +5528,7 @@
   "f8f2d030df0575d0": "Évaluer un script dans le navigateur d’aperçu",
   "66cfa2b205f47297": "Attendre la page d’aperçu",
   "4ee5dc198fa1142b": "Régler l’apparence du navigateur d’aperçu",
+  "73300eb4a69ecc0d": "Switch preview browser engine",
   "0449dbaf4b856fcd": "Démarrer l’enregistrement du navigateur d’aperçu",
   "7eaa841d81fefcf1": "Arrêter l’enregistrement du navigateur d’aperçu",
   "f2e60853b738f9df": "Lister les simulateurs et émulateurs",

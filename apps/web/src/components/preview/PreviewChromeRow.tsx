@@ -55,6 +55,9 @@ interface Props {
   locateDisabledReason?: string | undefined;
   trailingActions?: ReactNode;
   leadingActions?: ReactNode;
+  engine?: "chromium" | "webkit" | "firefox" | undefined;
+  engineDisabled?: boolean | undefined;
+  onEngineChange?: ((engine: "chromium" | "webkit" | "firefox") => void) | undefined;
 }
 
 const NOOP = () => {};
@@ -89,6 +92,9 @@ export function PreviewChromeRow({
   locateDisabledReason,
   trailingActions,
   leadingActions,
+  engine,
+  engineDisabled,
+  onEngineChange,
 }: Props) {
   const gt = useGT();
   const [draft, setDraft] = useState(url);
@@ -329,6 +335,21 @@ export function PreviewChromeRow({
           >
             <PictureInPicture2 className={cn(pictureInPicture && "text-primary")} />
           </SharedTooltipTrigger>
+        ) : null}
+        {onEngineChange && engine ? (
+          <select
+            aria-label={gt`Browser engine`}
+            className="h-6 rounded-md border border-border bg-background px-1 text-xs"
+            disabled={engineDisabled}
+            value={engine}
+            onChange={(event) =>
+              onEngineChange(event.target.value as "chromium" | "webkit" | "firefox")
+            }
+          >
+            <option value="chromium">{gt`Chromium`}</option>
+            <option value="webkit">{gt`WebKit`}</option>
+            <option value="firefox">{gt`Firefox`}</option>
+          </select>
         ) : null}
         {trailingActions}
       </form>

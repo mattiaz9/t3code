@@ -163,6 +163,10 @@ export type PreviewNavStatus = typeof PreviewNavStatus.Type;
 export const PreviewRuntime = Schema.Literals(["desktop", "server"]);
 export type PreviewRuntime = typeof PreviewRuntime.Type;
 
+export const PreviewBrowserEngine = Schema.Literals(["chromium", "webkit", "firefox"]);
+export type PreviewBrowserEngine = typeof PreviewBrowserEngine.Type;
+export const DEFAULT_PREVIEW_BROWSER_ENGINE: PreviewBrowserEngine = "chromium";
+
 /** Sent as a `hostSetup` message, then as the JSON reason for close code 4503 (shortened to fit 123 bytes). */
 export const PreviewStreamHostSetup = Schema.Struct({
   need: Schema.Literals(["sandbox", "libraries"]),
@@ -185,6 +189,8 @@ export const PreviewSessionSnapshot = Schema.Struct({
   /** Fixed at open; Electron cannot change a webview partition after attach without losing page state. */
   profileId: Schema.optional(BrowserProfileId),
   runtime: Schema.optional(PreviewRuntime),
+  /** Absent on older snapshots; treat as Chromium. */
+  engine: Schema.optional(PreviewBrowserEngine),
   /** The server runs this tab in headless Chromium, so the desktop streams it like other clients. */
   headless: Schema.optional(Schema.Boolean),
   automationOwner: Schema.optional(Schema.String),
@@ -195,6 +201,10 @@ export const PreviewSessionSnapshot = Schema.Struct({
   updatedAt: Schema.String,
 });
 export type PreviewSessionSnapshot = typeof PreviewSessionSnapshot.Type;
+
+export const previewEngineOf = (
+  snapshot: Pick<PreviewSessionSnapshot, "engine"> | null | undefined,
+): PreviewBrowserEngine => snapshot?.engine ?? DEFAULT_PREVIEW_BROWSER_ENGINE;
 
 export const PreviewOpenInput = Schema.Struct({
   threadId: ThreadId,
@@ -234,6 +244,19 @@ export const PreviewAdjustInput = Schema.Struct({
   clear: Schema.optional(Schema.Literals(["cookies", "cache"])),
 });
 export type PreviewAdjustInput = typeof PreviewAdjustInput.Type;
+
+export const PreviewSetEngineInput = Schema.Struct({
+  threadId: ThreadId,
+  tabId: PreviewTabId,
+  engine: PreviewBrowserEngine,
+});
+export type PreviewSetEngineInput = typeof PreviewSetEngineInput.Type;
+
+export const PreviewPickInput = Schema.Struct({
+  threadId: ThreadId,
+  tabId: PreviewTabId,
+});
+export type PreviewPickInput = typeof PreviewPickInput.Type;
 
 export const PreviewCloseInput = Schema.Struct({
   threadId: ThreadId,

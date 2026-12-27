@@ -217,6 +217,23 @@ it.layer(layer)("PreviewManager", (it) => {
     }),
   );
 
+  it.effect("setEngine records the tab engine", () =>
+    Effect.gen(function* () {
+      const threadId = freshThreadId();
+      const manager = yield* PreviewManager.PreviewManager;
+      const opened = yield* manager.open({ threadId, url: "http://localhost:5173" });
+      expect(opened.engine).toBeUndefined();
+
+      const switched = yield* manager.setEngine({
+        threadId,
+        tabId: opened.tabId,
+        engine: "webkit",
+      });
+      expect(switched.engine).toBe("webkit");
+      expect((yield* manager.list({ threadId })).sessions[0]?.engine).toBe("webkit");
+    }),
+  );
+
   it.effect("close with explicit tabId removes only that tab", () =>
     Effect.gen(function* () {
       const threadId = freshThreadId();

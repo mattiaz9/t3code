@@ -78,7 +78,10 @@ import {
   OrchestrationV2GetThreadProjectionError,
   OrchestrationV2ThreadLaunchError,
 } from "@t3tools/contracts/orchestrationV2";
-import type { DiscoveredLocalServerList } from "@t3tools/contracts/preview";
+import {
+  PreviewSessionLookupError,
+  type DiscoveredLocalServerList,
+} from "@t3tools/contracts/preview";
 import {
   type ProjectEntriesFailure,
   type ProjectFileFailure,
@@ -5106,6 +5109,42 @@ const layerWsRpc = (
           [WS_METHODS.previewOpen]: (input) => previewManager.open(input),
           [WS_METHODS.previewResize]: (input) => previewManager.resize(input),
           [WS_METHODS.previewAdjust]: (input) => previewManager.adjust(input),
+          [WS_METHODS.previewSetEngine]: (input) => previewManager.setEngine(input),
+          [WS_METHODS.previewPickElement]: (input) =>
+            serverBrowser.pickElement(input).pipe(
+              Effect.tapError((cause) => Effect.logWarning("preview pick failed", { cause })),
+              Effect.mapError(
+                () =>
+                  new PreviewSessionLookupError({
+                    threadId: input.threadId,
+                    tabId: input.tabId,
+                  }),
+              ),
+            ),
+          [WS_METHODS.previewLocateElement]: (input) =>
+            serverBrowser.locateElement(input).pipe(
+              Effect.tapError((cause) => Effect.logWarning("preview locate failed", { cause })),
+              Effect.mapError(
+                () =>
+                  new PreviewSessionLookupError({
+                    threadId: input.threadId,
+                    tabId: input.tabId,
+                  }),
+              ),
+            ),
+          [WS_METHODS.previewCancelPick]: (input) =>
+            serverBrowser.cancelPick(input).pipe(
+              Effect.tapError((cause) =>
+                Effect.logWarning("preview cancel pick failed", { cause }),
+              ),
+              Effect.mapError(
+                () =>
+                  new PreviewSessionLookupError({
+                    threadId: input.threadId,
+                    tabId: input.tabId,
+                  }),
+              ),
+            ),
           [WS_METHODS.previewClose]: (input) => previewManager.close(input),
           [WS_METHODS.previewList]: (input) => previewManager.list(input),
           [WS_METHODS.previewClearProfile]: (input) => serverBrowser.clearProfile(input.profileId),

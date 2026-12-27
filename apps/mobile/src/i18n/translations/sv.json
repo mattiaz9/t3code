@@ -4838,6 +4838,13 @@
       }
     ]
   ],
+  "338464645a98889b": [
+    [
+      "status",
+      "select",
+      { "completed": "Switched preview browser engine", "declined": "Declined to switch preview browser engine", "failed": "Failed to switch preview browser engine", "inProgress": "Switching preview browser engine", "other": "Switching preview browser engine", "stopped": "Stopped switching preview browser engine" }
+    ]
+  ],
   "39d9f538dcb99b23": [
     [
       "status",
@@ -5265,6 +5272,7 @@
   "f8f2d030df0575d0": "Kör skript i förhandsvisningswebbläsaren",
   "66cfa2b205f47297": "Vänta på förhandsvisningssidan",
   "4ee5dc198fa1142b": "Ställ in förhandsvisningswebbläsarens utseende",
+  "73300eb4a69ecc0d": "Switch preview browser engine",
   "0449dbaf4b856fcd": "Starta inspelning av förhandsvisningswebbläsaren",
   "7eaa841d81fefcf1": "Stoppa inspelningen av förhandsvisningswebbläsaren",
   "f2e60853b738f9df": "Lista simulatorer och emulatorer",

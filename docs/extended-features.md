@@ -4,6 +4,20 @@ Features this fork adds on top of upstream T3 Code. When syncing with `main`, re
 entry below: resolve conflicts so the described behavior survives, and update the entry if the
 code it points to moved.
 
+## Desktop browser engines
+
+The desktop app can switch the current browser tab among Chromium, WebKit, and Firefox.
+Chromium keeps the existing native or streamed presentation. WebKit and Firefox run as one
+shared Playwright stream on the desktop host. Switching copies cookies, localStorage, and the
+current tab sessionStorage. Web and mobile stay Chromium-only.
+
+- `packages/contracts/src/preview.ts`: engine field and `preview.setEngine`
+- `apps/server/src/preview/PreviewEngineBrowsers.ts`: on-demand WebKit and Firefox install
+- `apps/server/src/preview/PlaywrightEngineSession.ts`: stream and input without CDP
+- `apps/server/src/mcp/toolkits/preview/tools.ts`: `preview_set_engine`
+- `apps/server/src/preview/PreviewStreamPicker.ts`: Annotate and locate on streamed engine tabs
+- `apps/desktop/src/preview/DesktopBrowserHost.ts`: device passkey relay for those tabs
+
 ## Workspace views: Chat, Browser, Code
 
 The thread header has a segmented control, centered in the header, that switches the main

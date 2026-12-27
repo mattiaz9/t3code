@@ -14,6 +14,7 @@ import {
   PreviewAutomationSelectResult,
   PreviewAutomationSetColorSchemeInput,
   PreviewAutomationSetColorSchemeResult,
+  PreviewAutomationSetEngineInput,
   PreviewAutomationSnapshot,
   PreviewAutomationSnapshotMetadata,
   PreviewAutomationStatus,
@@ -124,6 +125,19 @@ const PreviewResizeTool = safeBrowserTool(
     dependencies,
   })
     .annotate(Tool.Title, "Resize browser viewport")
+    .annotate(Tool.Idempotent, true),
+);
+
+const PreviewSetEngineTool = safeBrowserTool(
+  Tool.make("preview_set_engine", {
+    description:
+      "Switch the chosen desktop tab to chromium, webkit, or firefox. Copies cookies, localStorage, and sessionStorage. Web and mobile hosts refuse and stay on Chromium. A WebKit or Firefox pass is not a real Safari or Firefox result.",
+    parameters: PreviewAutomationSetEngineInput,
+    success: PreviewAutomationStatus,
+    failure: PreviewToolFailure,
+    dependencies,
+  })
+    .annotate(Tool.Title, "Switch browser engine")
     .annotate(Tool.Idempotent, true),
 );
 
@@ -243,6 +257,7 @@ export const PreviewToolkit = Toolkit.make(
   PreviewNavigateTool,
   PreviewResizeTool,
   PreviewSetAppearanceTool,
+  PreviewSetEngineTool,
   PreviewSnapshotTool,
   PreviewActTool,
   PreviewEvaluateTool,
@@ -258,6 +273,7 @@ export const PreviewStandardToolkit = Toolkit.make(
   PreviewNavigateTool,
   PreviewResizeTool,
   PreviewSetAppearanceTool,
+  PreviewSetEngineTool,
   PreviewActTool,
   PreviewEvaluateTool,
   PreviewWaitForTool,

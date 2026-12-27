@@ -4348,6 +4348,13 @@
   "38681b9b2bc2d623": [["status", "select", { "completed": "已在预览浏览器中执行脚本", "declined": "已拒绝在预览浏览器中执行脚本", "failed": "在预览浏览器中执行脚本失败", "inProgress": "正在在预览浏览器中执行脚本", "other": "正在在预览浏览器中执行脚本", "stopped": "已停止在预览浏览器中执行脚本" }]],
   "9464a645201018f6": [["status", "select", { "completed": "已等待预览页面", "declined": "已拒绝等待预览页面", "failed": "等待预览页面失败", "inProgress": "正在等待预览页面", "other": "正在等待预览页面", "stopped": "已停止等待预览页面" }]],
   "be2197bb95c9f6f6": [["status", "select", { "completed": "已设置预览浏览器外观", "declined": "已拒绝设置预览浏览器外观", "failed": "设置预览浏览器外观失败", "inProgress": "正在设置预览浏览器外观", "other": "正在设置预览浏览器外观", "stopped": "已停止设置预览浏览器外观" }]],
+  "338464645a98889b": [
+    [
+      "status",
+      "select",
+      { "completed": "Switched preview browser engine", "declined": "Declined to switch preview browser engine", "failed": "Failed to switch preview browser engine", "inProgress": "Switching preview browser engine", "other": "Switching preview browser engine", "stopped": "Stopped switching preview browser engine" }
+    ]
+  ],
   "39d9f538dcb99b23": [["status", "select", { "completed": "已开始录制预览浏览器", "declined": "已拒绝开始录制预览浏览器", "failed": "开始录制预览浏览器失败", "inProgress": "正在开始录制预览浏览器", "other": "正在开始录制预览浏览器", "stopped": "已中止开始录制预览浏览器" }]],
   "c731275acd4c8c2c": [["status", "select", { "completed": "已停止录制预览浏览器", "declined": "已拒绝停止录制预览浏览器", "failed": "停止录制预览浏览器失败", "inProgress": "正在停止录制预览浏览器", "other": "正在停止录制预览浏览器", "stopped": "已中止停止录制预览浏览器" }]],
   "d6d66d35b58cbf39": [["status", "select", { "completed": "已列出模拟器", "declined": "已拒绝列出模拟器", "failed": "列出模拟器失败", "inProgress": "正在列出模拟器", "other": "正在列出模拟器", "stopped": "已停止列出模拟器" }]],
@@ -4628,6 +4635,7 @@
   "f8f2d030df0575d0": "在预览浏览器中执行脚本",
   "66cfa2b205f47297": "等待预览页面",
   "4ee5dc198fa1142b": "设置预览浏览器外观",
+  "73300eb4a69ecc0d": "Switch preview browser engine",
   "0449dbaf4b856fcd": "开始录制预览浏览器",
   "7eaa841d81fefcf1": "停止录制预览浏览器",
   "f2e60853b738f9df": "列出模拟器",

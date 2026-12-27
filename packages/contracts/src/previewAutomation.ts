@@ -11,6 +11,7 @@ import {
 } from "./preview.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 import { BrowserProfileId } from "./browserProfile.ts";
+import { PreviewBrowserEngine } from "./preview.ts";
 
 const BoundedUrl = Schema.String.check(Schema.isTrimmed())
   .check(Schema.isNonEmpty())
@@ -51,6 +52,7 @@ export const PREVIEW_AUTOMATION_SERVER_OPERATIONS = [
   "hover",
   "select",
   "drag",
+  "setEngine",
 ] as const;
 export const PreviewAutomationOperation = Schema.Literals(PREVIEW_AUTOMATION_SERVER_OPERATIONS);
 export type PreviewAutomationOperation = typeof PreviewAutomationOperation.Type;
@@ -93,6 +95,9 @@ export const PreviewAutomationStatus = Schema.Struct({
   url: Schema.NullOr(Schema.String),
   title: Schema.NullOr(Schema.String),
   loading: Schema.Boolean,
+  engine: Schema.optional(PreviewBrowserEngine),
+  engineDisclaimer: Schema.optional(Schema.String),
+  enginesAvailable: Schema.optional(Schema.Array(PreviewBrowserEngine)),
   loadError: Schema.optional(PreviewAutomationLoadError),
   control: Schema.optional(
     Schema.Struct({
@@ -138,6 +143,7 @@ export const PreviewAutomationStatus = Schema.Struct({
         ownedByCaller: Schema.optional(Schema.Boolean),
         visible: Schema.optional(Schema.Boolean.annotate({ description: VISIBLE_DESCRIPTION })),
         profileId: Schema.optional(BrowserProfileId),
+        engine: Schema.optional(PreviewBrowserEngine),
       }),
     ),
   ),
@@ -185,6 +191,12 @@ export const PreviewAutomationOpenInput = Schema.Struct({
   ),
 );
 export type PreviewAutomationOpenInput = typeof PreviewAutomationOpenInput.Type;
+
+export const PreviewAutomationSetEngineInput = Schema.Struct({
+  ...PreviewAutomationTabTargetFields,
+  engine: PreviewBrowserEngine,
+});
+export type PreviewAutomationSetEngineInput = typeof PreviewAutomationSetEngineInput.Type;
 
 export const BrowserNavigationTarget = Schema.Union([
   Schema.Struct({

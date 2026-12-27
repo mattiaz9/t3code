@@ -87,6 +87,24 @@ export function createPreviewEnvironmentAtoms<R, E>(
       scheduler: lifecycleScheduler,
       concurrency: lifecycleConcurrency,
     }),
+    setEngine: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:preview:set-engine",
+      tag: WS_METHODS.previewSetEngine,
+      scheduler: lifecycleScheduler,
+      concurrency: lifecycleConcurrency,
+    }),
+    pickElement: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:preview:pick-element",
+      tag: WS_METHODS.previewPickElement,
+    }),
+    locateElement: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:preview:locate-element",
+      tag: WS_METHODS.previewLocateElement,
+    }),
+    cancelPick: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:preview:cancel-pick",
+      tag: WS_METHODS.previewCancelPick,
+    }),
     close: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:preview:close",
       tag: WS_METHODS.previewClose,

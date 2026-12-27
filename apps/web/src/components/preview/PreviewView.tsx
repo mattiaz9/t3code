@@ -19,6 +19,7 @@ import {
   FILL_PREVIEW_VIEWPORT,
   DEFAULT_PREVIEW_ZOOM_FACTOR,
   PREVIEW_ZOOM_LEVELS,
+  previewEngineOf,
   type PreviewAdjustInput,
 } from "@t3tools/contracts/preview";
 import { previewStreamDownloadUrl } from "@t3tools/client-runtime/preview/server-browser-stream";
@@ -269,6 +270,10 @@ export function PreviewView({
   const serverBrowser = useEnvironmentSupportsServerBrowser(threadRef.environmentId);
   const desktopLoadsLoopback = useDesktopLoadsLoopback(threadRef.environmentId);
   const adjust = useAtomCommand(previewEnvironment.adjust, "preview appearance or zoom");
+  const setEngine = useAtomCommand(previewEnvironment.setEngine, "preview engine");
+  const pickStreamed = useAtomCommand(previewEnvironment.pickElement, "preview pick");
+  const locateStreamed = useAtomCommand(previewEnvironment.locateElement, "preview locate");
+  const cancelStreamedPick = useAtomCommand(previewEnvironment.cancelPick, "preview cancel pick");
 
   usePreviewSession(threadRef);
 
@@ -285,8 +290,9 @@ export function PreviewView({
       : null;
   const snapshot = tabId ? (previewState.sessions[tabId] ?? null) : null;
   const nativeServerTab = useRendersServerTabNatively(threadRef.environmentId, snapshot);
-  const isServerTab = snapshot?.runtime === "server" && !nativeServerTab;
-  const serverOwnsRendering = snapshot?.runtime === "server";
+  const streamedEngine = snapshot != null && previewEngineOf(snapshot) !== "chromium";
+  const isServerTab = streamedEngine || (snapshot?.runtime === "server" && !nativeServerTab);
+  const serverOwnsRendering = streamedEngine || snapshot?.runtime === "server";
   const serverSurfaceRef = useRef<ServerBrowserHandle | null>(null);
   const serverSurfaceBoxRef = useRef<HTMLDivElement | null>(null);
   const [serverAspectRatio, setServerAspectRatio] = useState<number | null>(null);
@@ -866,10 +872,17 @@ export function PreviewView({
   };
 
   const handlePickElement = () => {
-    if (!previewBridge || !runtimeTabId) return;
+    if (!runtimeTabId || (!previewBridge && !streamedEngine)) return;
     if (pickActiveRef.current) {
       pickActiveRef.current.cancelled = true;
-      void previewBridge.cancelPickElement(runtimeTabId).catch(() => undefined);
+      if (streamedEngine && tabId) {
+        void cancelStreamedPick({
+          environmentId: threadRef.environmentId,
+          input: { threadId: threadRef.threadId, tabId },
+        });
+      } else if (previewBridge) {
+        void previewBridge.cancelPickElement(runtimeTabId).catch(() => undefined);
+      }
       return;
     }
     // Capture app focus before main moves it into guest webContents.
@@ -907,16 +920,25 @@ export function PreviewView({
     };
     const bridge = previewBridge;
     void settlePromise(async () => {
-      await bridge.setAnnotationSendEnabled(
-        runtimeTabId,
-        Boolean(onSendAnnotation) &&
-          readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
-      );
+      if (bridge) {
+        await bridge.setAnnotationSendEnabled(
+          runtimeTabId,
+          Boolean(onSendAnnotation) &&
+            readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
+        );
+      }
       if (pickRequest.cancelled) return;
       // Main's WebContents.focus() cannot move the embedder's DOM focus into a guest, so key
       // presses would stay in the app; only focusing the <webview> element hands them to the page.
-      focusPreviewWebview(runtimeTabId);
-      const result = await bridge.pickElement(runtimeTabId, voice);
+      if (!streamedEngine) focusPreviewWebview(runtimeTabId);
+      const result = streamedEngine
+        ? await pickStreamed({
+            environmentId: threadRef.environmentId,
+            input: { threadId: threadRef.threadId, tabId: tabId! },
+          }).then((command) => (command._tag === "Success" ? command.value : null))
+        : bridge
+          ? await bridge.pickElement(runtimeTabId, voice)
+          : null;
       if (!result || pickRequest.cancelled) return;
       // The accepted pick must survive further clicks, tab changes, and unmount; stop cancellation here.
       if (pickActiveRef.current === pickRequest) {
@@ -968,23 +990,44 @@ export function PreviewView({
   };
 
   const handleLocateElement = () => {
-    if (!previewBridge?.locateElementSource || !runtimeTabId) return;
+    if (!runtimeTabId || (!previewBridge?.locateElementSource && !streamedEngine)) return;
     if (locateActiveRef.current) {
       locateActiveRef.current.cancelled = true;
-      void previewBridge.cancelPickElement(runtimeTabId).catch(() => undefined);
+      if (streamedEngine && tabId) {
+        void cancelStreamedPick({
+          environmentId: threadRef.environmentId,
+          input: { threadId: threadRef.threadId, tabId },
+        });
+      } else {
+        void previewBridge?.cancelPickElement(runtimeTabId).catch(() => undefined);
+      }
       return;
     }
     if (pickActiveRef.current) {
       pickActiveRef.current.cancelled = true;
-      void previewBridge.cancelPickElement(runtimeTabId).catch(() => undefined);
+      if (streamedEngine && tabId) {
+        void cancelStreamedPick({
+          environmentId: threadRef.environmentId,
+          input: { threadId: threadRef.threadId, tabId },
+        });
+      } else {
+        void previewBridge?.cancelPickElement(runtimeTabId).catch(() => undefined);
+      }
     }
     const locateRequest = { cancelled: false };
     locateActiveRef.current = locateRequest;
     setLocateActive(true);
     const bridge = previewBridge;
     void settlePromise(async () => {
-      focusPreviewWebview(runtimeTabId);
-      const result = await bridge.locateElementSource(runtimeTabId);
+      if (!streamedEngine) focusPreviewWebview(runtimeTabId);
+      const result = streamedEngine
+        ? await locateStreamed({
+            environmentId: threadRef.environmentId,
+            input: { threadId: threadRef.threadId, tabId: tabId! },
+          }).then((command) => (command._tag === "Success" ? command.value : null))
+        : bridge?.locateElementSource
+          ? await bridge.locateElementSource(runtimeTabId)
+          : null;
       if (!result || locateRequest.cancelled) return;
       const folder = locateWorkspaceRoot(threadRef, workspaceRoot);
       if (!folder) {
@@ -1178,7 +1221,11 @@ export function PreviewView({
         pictureInPictureDisabled={
           showEmptyState || isUnreachable || (!isServerTab && !desktopOverlay?.hasWebContents)
         }
-        onPickElement={previewBridge && tabId && !isServerTab ? handlePickElement : undefined}
+        onPickElement={
+          tabId && ((previewBridge && !isServerTab) || streamedEngine)
+            ? handlePickElement
+            : undefined
+        }
         pickActive={pickActive}
         pickDisabled={!tabId || isUnreachable}
         pickDisabledReason={
@@ -1187,7 +1234,7 @@ export function PreviewView({
             : undefined
         }
         onLocateElement={
-          previewBridge?.locateElementSource && tabId && !isServerTab
+          tabId && ((previewBridge?.locateElementSource && !isServerTab) || streamedEngine)
             ? handleLocateElement
             : undefined
         }
@@ -1196,6 +1243,18 @@ export function PreviewView({
         locateDisabledReason={
           isUnreachable
             ? gt`Page didn't load. Locating is unavailable until the page renders`
+            : undefined
+        }
+        engine={isElectron && tabId ? previewEngineOf(snapshot) : undefined}
+        engineDisabled={!tabId || isUnreachable || loading}
+        onEngineChange={
+          isElectron && tabId
+            ? (engine) => {
+                void setEngine({
+                  environmentId: threadRef.environmentId,
+                  input: { threadId: threadRef.threadId, tabId, engine },
+                });
+              }
             : undefined
         }
         leadingActions={

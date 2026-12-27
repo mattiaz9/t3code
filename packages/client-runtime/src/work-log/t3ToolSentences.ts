@@ -1091,6 +1091,23 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
+    "Switch\nSwitching\nSwitched\npreview browser engine",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Switching preview browser engine",
+            completed: "Switched preview browser engine",
+            failed: "Failed to switch preview browser engine",
+            declined: "Declined to switch preview browser engine",
+            stopped: "Stopped switching preview browser engine",
+            other: "Switching preview browser engine",
+          },
+        )}`,
+    },
+  ],
+  [
     "Start\nStarting\nStarted\nrecording the preview browser",
     {
       detail: ({ status }: { status: string }) =>

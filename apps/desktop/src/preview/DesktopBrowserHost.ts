@@ -16,7 +16,14 @@ import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { BrowserWindow } from "electron";
+
 import { createCdpRelayConnection, type CdpRelayConnection } from "./CdpRelay.ts";
+import { linuxPasskeyBackend } from "./PasskeyBackendLinux.ts";
+import { macPasskeyBackend } from "./PasskeyBackendMac.ts";
+import { winPasskeyBackend } from "./PasskeyBackendWin.ts";
+import type { PasskeyBackend } from "./PasskeyBackend.ts";
 import {
   type FrameDetachWatch,
   type PointerRoute,
@@ -277,6 +284,7 @@ export class DesktopBrowserHost extends Context.Service<
 >()("@t3tools/desktop/preview/DesktopBrowserHost") {}
 
 export const make = Effect.gen(function* () {
+  const hostPlatform = yield* HostProcess.Platform;
   const outbox = yield* PubSub.unbounded<DesktopBrowserEventType>();
   const pointers = yield* PubSub.sliding<{
     readonly key: DesktopBrowserTabKey;
@@ -294,6 +302,7 @@ export const make = Effect.gen(function* () {
   }>();
   const runFork = Effect.runForkWith(yield* Effect.context<never>());
   const tabs = new Map<string, AttachedTab>();
+  const passkeyTabs = new Set<string>();
   /** Threads whose agent turn runs, by the server's account. */
   const agentTurns = new Set<string>();
   // Kept apart from attachment: the renderer can show a webview before its debugger attaches,
@@ -1117,6 +1126,70 @@ export const make = Effect.gen(function* () {
       if (command.value.type === "turn") {
         if (command.value.active) agentTurns.add(command.value.threadId);
         else endAgentTurn(command.value.threadId);
+        return;
+      }
+      if (command.value.type === "passkey") {
+        const request = command.value;
+        const host = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+        const backend: PasskeyBackend | undefined =
+          hostPlatform === "darwin"
+            ? macPasskeyBackend
+            : hostPlatform === "win32"
+              ? winPasskeyBackend
+              : hostPlatform === "linux"
+                ? linuxPasskeyBackend
+                : undefined;
+        void (async () => {
+          const notAllowed = { success: false, error: "NotAllowedError" };
+          const tabKey = `${request.threadId}\u0000${request.tabId}`;
+          const trustworthy =
+            URL.canParse(request.origin) &&
+            (() => {
+              const { protocol, hostname } = new URL(request.origin);
+              return (
+                protocol === "https:" ||
+                (protocol === "http:" &&
+                  (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"))
+              );
+            })();
+          if (
+            !host ||
+            host.isDestroyed() ||
+            backend === undefined ||
+            !trustworthy ||
+            passkeyTabs.has(tabKey)
+          ) {
+            emit({
+              type: "passkeyResult",
+              threadId: request.threadId,
+              tabId: request.tabId,
+              requestId: request.requestId,
+              result: notAllowed,
+            });
+            return;
+          }
+          passkeyTabs.add(tabKey);
+          try {
+            const context = {
+              origin: request.origin,
+              nativeWindowHandle: host.getNativeWindowHandle(),
+            };
+            const publicKey = request.publicKey as never;
+            const result =
+              request.kind === "create"
+                ? await backend.create(publicKey, context).catch(() => notAllowed)
+                : await backend.get(publicKey, context).catch(() => notAllowed);
+            emit({
+              type: "passkeyResult",
+              threadId: request.threadId,
+              tabId: request.tabId,
+              requestId: request.requestId,
+              result,
+            });
+          } finally {
+            passkeyTabs.delete(tabKey);
+          }
+        })();
         return;
       }
       const tab = tabs.get(keyOf(command.value));
