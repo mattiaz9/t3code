@@ -154,7 +154,10 @@ records source locations.
   with `createRequire`. An ESM import fails the CLI single-executable build.
   `languageServerCatalog.ts` resolves the language servers with `createRequire` as well.
   `vscode-jsonrpc` stays staged for those language servers, and the Copilot SDK bundle still
-  inlines it.
+  inlines it. Windows embeds that Linux CLI archive as the WSL runtime, so
+  `validateWindowsPackagedPayload` must keep allowing package `bin.mjs` files under
+  `node_modules` (`yaml` ships one). Reject only a server bundle `bin.mjs` outside
+  `node_modules`.
 
 ### Not covered
 

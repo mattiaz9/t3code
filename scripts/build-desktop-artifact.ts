@@ -3732,7 +3732,11 @@ export const validateWindowsPackagedPayload = Effect.fn(
         cause: new Error("WSL runtime archive is not a Linux CLI release archive"),
       });
     }
-    const bundleEntry = members.find((member) => member.endsWith("/bin.mjs"));
+    // yaml and other staged packages ship bin.mjs under node_modules. The
+    // desktop server bundle is the bin.mjs that is not a dependency.
+    const bundleEntry = members.find(
+      (member) => member.endsWith("/bin.mjs") && !member.split("/").includes("node_modules"),
+    );
     if (bundleEntry !== undefined) {
       return yield* invalidWslRuntime(
         new Error(`WSL runtime archive contains a server bundle entry ${bundleEntry}`),
