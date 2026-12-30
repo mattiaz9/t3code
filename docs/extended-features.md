@@ -18,13 +18,31 @@ content between three views:
   Code tab is disabled for threads without a workspace. The workbench supplies the file explorer,
   editor tabs, extensions, and settings. The right panel file viewer stays the existing preview.
   User settings live in `vscode/settings.json` under the environment state directory. A workspace
-  `.vscode/settings.json` overrides those. The workbench chrome follows the T3 Code theme. A color
+  `.vscode/settings.json` overrides those. The editor More Actions menu and the command palette
+  open those JSON files. Auto save stays off so unsaved editor tabs can show a filled circle
+  in place of the close icon until the file is saved. Cmd/Ctrl+S saves the current
+  file, and Cmd/Ctrl+Shift+S saves every dirty file.
+  The workbench chrome follows the T3 Code theme. A color
   theme named in settings colors syntax only. The explorer hides the workspace root folder header.
   Open VSX icon-theme images load through `/api/open-vsx-unpkg` so SVG file icons still paint.
+  The desktop app reaches that route cross-origin, so `httpCors.ts` must allow the workbench's
+  `x-client-*` headers or every extension install fails with "Failed to fetch".
   Built-in language features cover JSON, HTML, CSS, and Markdown. TypeScript and JavaScript
   use the bundled `typescript-language-server` rather than the in-browser TypeScript worker,
-  so Cmd/Ctrl+click jumps to a definition in another file, including an import path. Other
-  common languages get TextMate highlighting.
+  so Cmd/Ctrl+click jumps to a definition in another file, including an import path. The
+  packaged app stages TypeScript 6 beside that server: TypeScript 7 workspaces ship no
+  `tsserver.js`, so initialize falls back to the bundled classic compiler. Dark appearance
+  loads Cursor One Dark Pro as the editor color theme so its token rules keep their
+  specificity; chrome still follows the T3 Code theme. Other common languages get TextMate
+  highlighting. Installing a mapped linter or formatter extension does not run that
+  extension. It lets the matching language server start when the tool is present in the
+  workspace or on PATH: Oxc, Biome, ESLint, Prettier, dprint, Ruff, Black, C#, CSharpier,
+  Java, Swift, Kotlin, Stylelint, Astro, Vue, Svelte, MDX, and Tailwind CSS (its server is
+  bundled). `extensionKind` in `boot.ts` gives these a web kind, or VS Code ignores the languages
+  and grammars they declare. Other Node-only extensions cannot run. Oxc also runs through `vp` in Vite+
+  projects. Oxlint starts through `effect-tsgo` when the project has it, because stock Oxlint
+  rejects a config with Effect rules. Each server's formatter registers under its extension's id, so
+  `editor.defaultFormatter` can name it. `editor.formatOnSave` stays off until settings enable it.
   The current line uses a light background instead of a border. Desktop CSP allows
   `unsafe-eval`, `extension-file:`, and `data:` so the extension host can load language
   features, themes, and grammars. The editor shows breadcrumbs with the file path above the
@@ -149,7 +167,7 @@ records source locations.
   width, and the breadcrumb's `max-w` uses the same breakpoint.
 - New panel toggles rendered in the header must stay hidden outside Chat.
 - The CLI stages the bundled language servers and the packages they load from disk, including
-  `jsonc-parser`, `yaml`, and `typescript-language-server`
+  `jsonc-parser`, `yaml`, `typescript`, and `typescript-language-server`
   (`scripts/lib/cli-external-packages.ts`). Node code that uses those packages must load them
   with `createRequire`. An ESM import fails the CLI single-executable build.
   `languageServerCatalog.ts` resolves the language servers with `createRequire` as well.

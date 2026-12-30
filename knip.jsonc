@@ -92,6 +92,7 @@
         "onnxruntime-node",
         // languageServerCatalog resolves these with createRequire so the CLI
         // single-executable build can stage them from disk.
+        "@tailwindcss/language-server",
         "pyright",
         "typescript-language-server",
         "yaml-language-server",

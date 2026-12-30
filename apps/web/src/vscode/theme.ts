@@ -90,7 +90,7 @@ export function readT3ChromeColors(): Record<string, string> {
   return colors;
 }
 
-export function readT3TokenColors(appearance: ThemeAppearance): Array<{
+function readT3TokenColors(appearance: ThemeAppearance): Array<{
   scope: string | string[];
   settings: { foreground?: string; fontStyle?: string };
 }> {
@@ -112,6 +112,13 @@ export function readT3TokenColors(appearance: ThemeAppearance): Array<{
     });
   }
   return rules;
+}
+
+export function readCodeEditorTokenColors(appearance: ThemeAppearance): Array<{
+  scope: string | string[];
+  settings: { foreground?: string; fontStyle?: string };
+}> {
+  return readT3TokenColors(appearance);
 }
 
 function resolveRawCssColor(variable: string): string {

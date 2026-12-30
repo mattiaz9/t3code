@@ -1,7 +1,7 @@
 import {
   VsCodeEditorError,
   type VsCodeLanguageServerList,
-  type VsCodeWorkspaceRootInput,
+  type VsCodeListLanguageServersInput,
 } from "@t3tools/contracts/vscode";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -14,7 +14,7 @@ export class LanguageServers extends Context.Service<
   LanguageServers,
   {
     readonly list: (
-      input: VsCodeWorkspaceRootInput,
+      input: VsCodeListLanguageServersInput,
     ) => Effect.Effect<VsCodeLanguageServerList, VsCodeEditorError>;
   }
 >()("t3/vscode/LanguageServers") {}
@@ -35,8 +35,12 @@ const make = Effect.gen(function* () {
         ),
       );
       return {
-        servers: listAvailableLanguageServers().map((server) => ({
+        servers: listAvailableLanguageServers({
+          cwd: input.cwd,
+          ...(input.extensionIds === undefined ? {} : { extensionIds: input.extensionIds }),
+        }).map((server) => ({
           id: server.id,
+          ...(server.extensionId === undefined ? {} : { extensionId: server.extensionId }),
           languageIds: [...server.languageIds],
         })),
       };

@@ -315,6 +315,7 @@ import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
+import { loadCodeWorkbenchBoot } from "~/vscode/loadBoot";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
@@ -1934,6 +1935,34 @@ function OpenCommandPaletteDialog(props: {
           useWorkspaceViewStore.getState().setView(threadKey, entry.view);
         },
       });
+    }
+    if (codeAvailable) {
+      actionItems.push(
+        {
+          kind: "action",
+          value: "action:code-user-settings-json",
+          searchTerms: ["settings", "json", "preferences", "user", "code", "vscode"],
+          title: gt`Open user settings JSON`,
+          icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            useWorkspaceViewStore.getState().setView(threadKey, "code");
+            const module = await loadCodeWorkbenchBoot();
+            await module.openCodeWorkbenchSettingsJson("user");
+          },
+        },
+        {
+          kind: "action",
+          value: "action:code-workspace-settings-json",
+          searchTerms: ["settings", "json", "preferences", "workspace", "code", "vscode"],
+          title: gt`Open workspace settings JSON`,
+          icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            useWorkspaceViewStore.getState().setView(threadKey, "code");
+            const module = await loadCodeWorkbenchBoot();
+            await module.openCodeWorkbenchSettingsJson("workspace");
+          },
+        },
+      );
     }
   }
 

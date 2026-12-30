@@ -938,6 +938,10 @@ export function useComposerStash(input: {
   // Read at event time, so the scope registers once per mounted composer instead of
   // re-registering (and reshuffling capture-scope priority) whenever a guard flips.
   const handleStashShortcut = useStableCallback((event: KeyboardEvent) => {
+    // The Code workbench owns Mod+S for saving the current file.
+    if (event.target instanceof Element && event.target.closest("[data-vscode-host]") !== null) {
+      return false;
+    }
     // Always claim the shortcut so the browser save dialog never opens,
     // even when the composer is in a state that can't stash.
     event.preventDefault();

@@ -14,7 +14,7 @@ import { authenticateMediaRequest } from "../auth/http.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import { requestUrl } from "../requestUrl.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
-import { languageServerById } from "./languageServerCatalog.ts";
+import { bundledTsserverPath, languageServerById } from "./languageServerCatalog.ts";
 
 const LANGUAGE_SERVER_ROUTE = "/api/vscode-lsp/ws";
 const textDecoder = new TextDecoder();
@@ -44,7 +44,7 @@ const makeHandler = () =>
     if (!allowed) {
       return HttpServerResponse.text("Not Found", { status: 404 });
     }
-    const launch = languageServerById(serverId);
+    const launch = languageServerById(serverId, { cwd });
     if (launch === null) {
       return HttpServerResponse.text("Not Found", { status: 404 });
     }
@@ -58,6 +58,7 @@ const makeHandler = () =>
         const writer = yield* socket.writer;
         const outgoing = yield* Queue.unbounded<string>();
         const incoming = yield* Queue.unbounded<Uint8Array>();
+        const tsserverFallbackPath = serverId === "typescript" ? bundledTsserverPath() : null;
         const child = yield* spawner.spawn(
           ChildProcess.make(launch.command, [...launch.args], {
             cwd,
@@ -97,7 +98,10 @@ const makeHandler = () =>
               Effect.forEach(
                 chunks,
                 (chunk) =>
-                  Queue.offer(incoming, encodeLanguageServerFrame(chunk)).pipe(Effect.asVoid),
+                  Queue.offer(
+                    incoming,
+                    encodeLanguageServerFrame(withTypescriptFallback(chunk, tsserverFallbackPath)),
+                  ).pipe(Effect.asVoid),
                 { discard: true },
               ),
             ),
@@ -143,4 +147,34 @@ function encodeLanguageServerFrame(chunk: Uint8Array | string): Uint8Array {
   const text = typeof chunk === "string" ? chunk : textDecoder.decode(chunk);
   const body = Buffer.from(text, "utf8");
   return Buffer.concat([Buffer.from(`Content-Length: ${body.byteLength}\r\n\r\n`, "utf8"), body]);
+}
+
+function withTypescriptFallback(
+  chunk: Uint8Array | string,
+  fallbackPath: string | null,
+): Uint8Array | string {
+  if (fallbackPath === null) return chunk;
+  const text = typeof chunk === "string" ? chunk : textDecoder.decode(chunk);
+  try {
+    const message = JSON.parse(text) as {
+      method?: unknown;
+      params?: { initializationOptions?: Record<string, unknown> };
+    };
+    if (message.method !== "initialize" || message.params === undefined) return chunk;
+    const options = message.params.initializationOptions ?? {};
+    const tsserver =
+      options.tsserver !== null && typeof options.tsserver === "object"
+        ? (options.tsserver as Record<string, unknown>)
+        : {};
+    if (typeof tsserver.path === "string" || typeof tsserver.fallbackPath === "string") {
+      return chunk;
+    }
+    message.params.initializationOptions = {
+      ...options,
+      tsserver: { ...tsserver, fallbackPath },
+    };
+    return JSON.stringify(message);
+  } catch {
+    return chunk;
+  }
 }

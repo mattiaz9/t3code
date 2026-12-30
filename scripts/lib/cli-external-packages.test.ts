@@ -43,6 +43,9 @@ describe("shouldBundleCliDependency", () => {
       "onnxruntime-node",
       "@clerk/electron-passkeys",
       "node-addon-api",
+      "typescript-language-server",
+      "@tailwindcss/language-server",
+      "typescript",
     ]) {
       assert.strictEqual(shouldBundleCliDependency(id), false, id);
     }

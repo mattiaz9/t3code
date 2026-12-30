@@ -3,8 +3,11 @@ import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 
+import { listToolLanguageServers, toolLanguageServerById } from "./toolLanguageServers.ts";
+
 export interface LanguageServerLaunch {
   readonly id: string;
+  readonly extensionId?: string;
   readonly languageIds: ReadonlyArray<string>;
   readonly command: string;
   readonly args: ReadonlyArray<string>;
@@ -27,6 +30,7 @@ const BUNDLED_SERVERS = [
   },
   {
     id: "typescript",
+    extensionId: "vscode.typescript-language-features",
     languageIds: ["typescript", "typescriptreact", "javascript", "javascriptreact"],
     resolve: () => requireFromServer.resolve("typescript-language-server/lib/cli.mjs"),
     args: ["--stdio"],
@@ -47,15 +51,24 @@ const PATH_SERVERS = [
   },
 ] as const;
 
+export interface LanguageServerQuery {
+  readonly cwd?: string;
+  readonly pathEnv?: string;
+  readonly extensionIds?: ReadonlyArray<string>;
+}
+
 export function listAvailableLanguageServers(
-  pathEnv: string | undefined = process.env.PATH,
+  pathEnvOrQuery: string | LanguageServerQuery | undefined = process.env.PATH,
 ): LanguageServerLaunch[] {
+  const query = normalizeQuery(pathEnvOrQuery);
+  const pathEnv = query.pathEnv ?? process.env.PATH;
   const servers: LanguageServerLaunch[] = [];
   for (const server of BUNDLED_SERVERS) {
     try {
       const script = server.resolve();
       servers.push({
         id: server.id,
+        ...("extensionId" in server ? { extensionId: server.extensionId } : {}),
         languageIds: server.languageIds,
         command: process.execPath,
         args: [script, ...server.args],
@@ -74,14 +87,51 @@ export function listAvailableLanguageServers(
       args: server.args,
     });
   }
+  servers.push(
+    ...listToolLanguageServers({
+      ...(query.cwd === undefined ? {} : { cwd: query.cwd }),
+      ...(pathEnv === undefined ? {} : { pathEnv }),
+      ...(query.extensionIds === undefined ? {} : { extensionIds: query.extensionIds }),
+    }),
+  );
   return servers;
 }
 
 export function languageServerById(
   id: string,
-  pathEnv: string | undefined = process.env.PATH,
+  pathEnvOrQuery: string | LanguageServerQuery | undefined = process.env.PATH,
 ): LanguageServerLaunch | null {
-  return listAvailableLanguageServers(pathEnv).find((server) => server.id === id) ?? null;
+  const query = normalizeQuery(pathEnvOrQuery);
+  return (
+    listAvailableLanguageServers({
+      ...(query.cwd === undefined ? {} : { cwd: query.cwd }),
+      ...(query.pathEnv === undefined ? {} : { pathEnv: query.pathEnv }),
+    }).find((server) => server.id === id) ??
+    toolLanguageServerById(id, {
+      ...(query.cwd === undefined ? {} : { cwd: query.cwd }),
+      ...(query.pathEnv === undefined ? {} : { pathEnv: query.pathEnv }),
+    })
+  );
+}
+
+function normalizeQuery(
+  pathEnvOrQuery: string | LanguageServerQuery | undefined,
+): LanguageServerQuery {
+  if (typeof pathEnvOrQuery === "string" || pathEnvOrQuery === undefined) {
+    return pathEnvOrQuery === undefined ? {} : { pathEnv: pathEnvOrQuery };
+  }
+  return pathEnvOrQuery;
+}
+
+/** TypeScript 7 ships no tsserver.js; the language server needs a classic install as fallback. */
+export function bundledTsserverPath(): string | null {
+  try {
+    const packageJson = requireFromServer.resolve("typescript/package.json");
+    const tsserver = NodePath.join(NodePath.dirname(packageJson), "lib", "tsserver.js");
+    return NodeFS.existsSync(tsserver) ? tsserver : null;
+  } catch {
+    return null;
+  }
 }
 
 function findOnPath(command: string, pathEnv: string | undefined): string | null {

@@ -21,8 +21,46 @@ export const VsCodeWorkspaceRootInput = Schema.Struct({
 });
 export type VsCodeWorkspaceRootInput = typeof VsCodeWorkspaceRootInput.Type;
 
+/** Extensions whose install turns on a matching language server. The extension itself is not executed. */
+export const VSCODE_TOOL_EXTENSION_IDS = [
+  "oxc.oxc-vscode",
+  "biomejs.biome",
+  "dbaeumer.vscode-eslint",
+  "esbenp.prettier-vscode",
+  "dprint.dprint",
+  "charliermarsh.ruff",
+  "ms-python.black-formatter",
+  "ms-dotnettools.csharp",
+  "csharpier.csharpier-vscode",
+  "redhat.java",
+  "swiftlang.swift-vscode",
+  "sswg.swift-lang",
+  "fwcd.kotlin",
+  "jetbrains.kotlin-server",
+  "stylelint.vscode-stylelint",
+  "astro-build.astro-vscode",
+  "Vue.volar",
+  "svelte.svelte-vscode",
+  "unifiedjs.vscode-mdx",
+  "bradlc.vscode-tailwindcss",
+] as const;
+export type VsCodeToolExtensionId = (typeof VSCODE_TOOL_EXTENSION_IDS)[number];
+
+export function isVsCodeToolExtensionId(id: string): boolean {
+  const normalized = id.toLowerCase();
+  return VSCODE_TOOL_EXTENSION_IDS.some((known) => known.toLowerCase() === normalized);
+}
+
+export const VsCodeListLanguageServersInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  extensionIds: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
+});
+export type VsCodeListLanguageServersInput = typeof VsCodeListLanguageServersInput.Type;
+
 export const VsCodeLanguageServer = Schema.Struct({
   id: TrimmedNonEmptyString,
+  /** The VS Code extension this server stands in for, so settings can name it. */
+  extensionId: Schema.optional(TrimmedNonEmptyString),
   languageIds: Schema.Array(TrimmedNonEmptyString),
 });
 export type VsCodeLanguageServer = typeof VsCodeLanguageServer.Type;

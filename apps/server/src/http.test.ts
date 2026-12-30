@@ -205,6 +205,9 @@ describe("browser API CORS", () => {
       expect(allowedHeaders.has("if-none-match")).toBe(true);
       expect(allowedHeaders.has("if-modified-since")).toBe(true);
       expect(allowedHeaders.has("range")).toBe(true);
+      expect(allowedHeaders.has("x-client-name")).toBe(true);
+      expect(allowedHeaders.has("x-client-version")).toBe(true);
+      expect(allowedHeaders.has("x-client-commit")).toBe(true);
 
       const getResponse = await handler(
         new Request("https://backend.example/api/environment", {

@@ -3,6 +3,7 @@ import "./languages";
 
 import {
   getService,
+  ICommandService,
   IConfigurationService,
   IEditorService,
   IExplorerService,
@@ -10,6 +11,15 @@ import {
   IWorkbenchLayoutService,
   type IWorkbenchConstructionOptions,
 } from "@codingame/monaco-vscode-api";
+import {
+  MenuId,
+  MenuRegistry,
+} from "@codingame/monaco-vscode-api/vscode/vs/platform/actions/common/actions";
+import { KeyCode, KeyMod } from "@codingame/monaco-vscode-api/vscode/vs/base/common/keyCodes";
+import {
+  KeybindingsRegistry,
+  KeybindingWeight,
+} from "@codingame/monaco-vscode-api/vscode/vs/platform/keybinding/common/keybindingsRegistry";
 import { Parts } from "@codingame/monaco-vscode-api/vscode/vs/workbench/services/layout/browser/layoutService";
 import { ConfigurationTarget } from "@codingame/monaco-vscode-api/vscode/vs/platform/configuration/common/configuration";
 import { URI } from "@codingame/monaco-vscode-api/vscode/vs/base/common/uri";
@@ -49,15 +59,23 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import "vscode/localExtensionHost";
 
+import { getMessages, msg } from "gt-react";
+
 import type { ThemeAppearance } from "~/themePalette";
 import { subscribeToThemeSyntax } from "~/themePalette";
 
-import { registerExtraCodeLanguages } from "./extraLanguages";
+import { ONE_DARK_PRO_SYNTAX_THEME, registerExtraCodeLanguages } from "./extraLanguages";
 import { WorkspaceFileSystemProvider } from "./filesystem";
+import { identifyLanguageClientFormatters } from "./formatterIdentity";
 import { startIconThemeAssetRewrite } from "./iconThemeAssets";
 import { syncLanguageClients } from "./languageClients";
 import { runEnvironmentRpc } from "./rpc";
-import { readT3ChromeColors, readT3TokenColors } from "./theme";
+import {
+  allowToolExtensionInstalls,
+  TOOL_EXTENSION_KINDS,
+  watchToolExtensions,
+} from "./toolExtensions";
+import { readCodeEditorTokenColors, readT3ChromeColors } from "./theme";
 import "./workbench.css";
 
 export interface CodeWorkbenchTarget {
@@ -76,6 +94,8 @@ const VSCODE_DEFAULT_SETTINGS = {
   "workbench.activityBar.location": "top",
   "workbench.statusBar.visible": true,
   "workbench.editor.showTabs": "multiple",
+  "workbench.editor.highlightModifiedTabs": true,
+  "files.autoSave": "off",
   "workbench.tips.enabled": false,
   "breadcrumbs.enabled": true,
   "breadcrumbs.filePath": "on",
@@ -123,11 +143,35 @@ function workspaceId(cwd: string): string {
   return `t3-${cwd}`;
 }
 
+async function registerCodeSettingsMenus(): Promise<void> {
+  const m = await getMessages();
+  const commands = [
+    {
+      id: "workbench.action.openSettingsJson",
+      title: m(msg("Open user settings JSON")),
+    },
+    {
+      id: "workbench.action.openWorkspaceSettingsFile",
+      title: m(msg("Open workspace settings JSON")),
+    },
+  ];
+  for (const [order, command] of commands.entries()) {
+    for (const menu of [MenuId.EditorTitle, MenuId.EditorTabsBarContext, MenuId.CommandPalette]) {
+      MenuRegistry.appendMenuItem(menu, {
+        command,
+        group: "3_settings",
+        order,
+      });
+    }
+  }
+}
+
 async function persistUserSettings(environmentId: EnvironmentId): Promise<void> {
   const contents = await getUserConfiguration();
   if (contents === runtime.lastSavedSettings) return;
-  runtime.lastSavedSettings = contents;
   await runEnvironmentRpc(environmentId, WS_METHODS.vscodeWriteUserSettings, { contents });
+  // Only after the write: attaching compares this with the file and would undo an unsaved edit.
+  runtime.lastSavedSettings = contents;
 }
 
 async function applyTheme(appearance: ThemeAppearance): Promise<void> {
@@ -142,19 +186,29 @@ async function applyTheme(appearance: ThemeAppearance): Promise<void> {
     typeof userTheme === "string" &&
     userTheme.length > 0 &&
     userTheme !== "Default Dark Modern" &&
-    userTheme !== "Default Light Modern";
+    userTheme !== "Default Light Modern" &&
+    userTheme !== ONE_DARK_PRO_SYNTAX_THEME;
+  const defaultTheme = appearance === "light" ? "Default Light Modern" : ONE_DARK_PRO_SYNTAX_THEME;
   await configuration.updateValue(
     "editor.tokenColorCustomizations",
-    usingCustomTheme ? {} : { textMateRules: readT3TokenColors(appearance) },
+    usingCustomTheme || appearance === "dark"
+      ? {}
+      : { textMateRules: readCodeEditorTokenColors(appearance) },
+    ConfigurationTarget.MEMORY,
+  );
+  await configuration.updateValue(
+    "editor.semanticHighlighting.enabled",
+    usingCustomTheme ? undefined : true,
+    ConfigurationTarget.MEMORY,
+  );
+  await configuration.updateValue(
+    "editor.semanticTokenColorCustomizations",
+    usingCustomTheme ? {} : { enabled: true },
     ConfigurationTarget.MEMORY,
   );
   await configuration.updateValue(
     "workbench.colorTheme",
-    usingCustomTheme
-      ? userTheme
-      : appearance === "light"
-        ? "Default Light Modern"
-        : "Default Dark Modern",
+    usingCustomTheme ? userTheme : defaultTheme,
     ConfigurationTarget.MEMORY,
   );
   await configuration.updateValue(
@@ -252,7 +306,8 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
     {},
   );
   runtime.lastSavedSettings = stored.contents;
-  await initUserConfiguration(stored.contents);
+  // Without `overwrite`, a copy this browser kept earlier would hide the environment's file.
+  await initUserConfiguration(stored.contents, { overwrite: true });
 
   const constructOptions: IWorkbenchConstructionOptions = {
     enableWorkspaceTrust: false,
@@ -271,6 +326,7 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
     productConfiguration: {
       nameShort: "T3 Code",
       nameLong: "T3 Code",
+      extensionKind: TOOL_EXTENSION_KINDS,
       extensionsGallery: {
         serviceUrl: "https://open-vsx.org/vscode/gallery",
         resourceUrlTemplate: `${openVsxUnpkgProxyBase(target.httpBaseUrl)}/{publisher}/{name}/{version}/{path}`,
@@ -281,6 +337,13 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
     },
   };
 
+  // Outranks the workbench's own Save As binding. Default bindings are read once, on initialize.
+  KeybindingsRegistry.registerKeybindingRule({
+    id: "saveAll",
+    weight: KeybindingWeight.WorkbenchContrib + 1,
+    when: undefined,
+    primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyS,
+  });
   await initialize(
     {
       ...getWorkbenchServiceOverride(),
@@ -315,7 +378,14 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
   );
   runtime.initialized = true;
   (window as Window & { __t3VsCodeInitialized?: boolean }).__t3VsCodeInitialized = true;
+  await registerCodeSettingsMenus();
   await registerExtraCodeLanguages();
+  await identifyLanguageClientFormatters();
+  await allowToolExtensionInstalls();
+  await watchToolExtensions(() => {
+    const target = runtime.currentTarget;
+    if (target) void syncLanguageClients(target.environmentId, target.cwd);
+  });
 
   onUserConfigurationChange(() => {
     const environmentId = runtime.currentTarget?.environmentId;
@@ -376,6 +446,25 @@ export async function attachCodeWorkbench(
   await ensureSidebarWidth();
   void syncLanguageClients(target.environmentId, target.cwd);
   await openTargetFile(runtime.currentTarget ?? target);
+}
+
+async function waitForCodeWorkbench(): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (!runtime.started && Date.now() < deadline) {
+    await new Promise((resolve) => window.setTimeout(resolve, 50));
+  }
+  if (runtime.started) await runtime.started;
+}
+
+export async function openCodeWorkbenchSettingsJson(kind: "user" | "workspace"): Promise<void> {
+  await waitForCodeWorkbench();
+  if (!runtime.initialized) return;
+  const commands = await getService(ICommandService);
+  await commands.executeCommand(
+    kind === "user"
+      ? "workbench.action.openSettingsJson"
+      : "workbench.action.openWorkspaceSettingsFile",
+  );
 }
 
 export async function openCodeWorkbenchFile(target: CodeWorkbenchTarget): Promise<void> {

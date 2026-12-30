@@ -791,6 +791,10 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       }
     },
     "thread.settle": ({ event }) => {
+      // The Code workbench owns Mod+Shift+S for saving every dirty file.
+      if (event.target instanceof Element && event.target.closest("[data-vscode-host]") !== null) {
+        return false;
+      }
       if (eventDocument(event).querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null)
         return false;
       if (!threadTriagePermitted(environmentId)) return false;

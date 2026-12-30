@@ -12,6 +12,10 @@ export const browserApiCorsAllowedHeaders = [
   "if-modified-since",
   // Disk-image previews probe with a suffix range (`bytes=-512`), which is not CORS-safelisted.
   "range",
+  // The Code view's workbench adds these to its `/api/open-vsx-unpkg` extension requests.
+  "x-client-name",
+  "x-client-version",
+  "x-client-commit",
   ORCHESTRATION_PROTOCOL_HEADER,
 ] as const;
 export const browserApiCorsExposedHeaders = ["etag", "content-range", "content-encoding"] as const;

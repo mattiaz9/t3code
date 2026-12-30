@@ -4,39 +4,57 @@ import type { VsCodeLanguageServer } from "@t3tools/contracts/vscode";
 import { URI } from "@codingame/monaco-vscode-api/vscode/vs/base/common/uri";
 import { LanguageClientWrapper, LcWebSocket } from "monaco-languageclient/lcwrapper";
 
+import { documentSelectorFor } from "./formatterIdentity";
 import { languageServerSocketUrl } from "./lspUrl";
 import { runEnvironmentRpc } from "./rpc";
+import { listActiveToolExtensionIds } from "./toolExtensions";
 
 interface RunningLanguageClients {
   readonly key: string;
   readonly clients: LanguageClientWrapper[];
 }
 
-let running: RunningLanguageClients | null = null;
+interface LanguageClientRuntime {
+  running: RunningLanguageClients | null;
+  syncTail: Promise<void>;
+}
 
-export async function syncLanguageClients(
-  environmentId: EnvironmentId,
-  cwd: string,
-): Promise<void> {
-  const key = `${environmentId}\n${cwd}`;
-  if (running?.key === key) return;
+const runtime: LanguageClientRuntime = ((
+  window as Window & { __t3LanguageClients?: LanguageClientRuntime }
+).__t3LanguageClients ??= {
+  running: null,
+  syncTail: Promise.resolve(),
+});
+
+if (runtime.syncTail === undefined) runtime.syncTail = Promise.resolve();
+
+export function syncLanguageClients(environmentId: EnvironmentId, cwd: string): Promise<void> {
+  const next = runtime.syncTail.then(() => syncLanguageClientsNow(environmentId, cwd));
+  runtime.syncTail = next.catch(() => undefined);
+  return next;
+}
+
+async function syncLanguageClientsNow(environmentId: EnvironmentId, cwd: string): Promise<void> {
+  const extensionIds = await listActiveToolExtensionIds();
+  const key = `${environmentId}\n${cwd}\n${extensionIds.join(",")}`;
+  if (runtime.running?.key === key) return;
   await stopLanguageClients();
   const listed = await runEnvironmentRpc(environmentId, WS_METHODS.vscodeListLanguageServers, {
     cwd,
+    extensionIds,
   });
-  const clients: LanguageClientWrapper[] = [];
-  for (const server of listed.servers) {
-    const client = await startLanguageClient(environmentId, cwd, server);
-    if (client !== null) clients.push(client);
-  }
-  running = { key, clients };
+  // Started together: one slow server would otherwise hold back formatting on save.
+  const started = await Promise.all(
+    listed.servers.map((server) => startLanguageClient(environmentId, cwd, server)),
+  );
+  runtime.running = { key, clients: started.filter((client) => client !== null) };
 }
 
 async function stopLanguageClients(): Promise<void> {
-  const current = running;
-  running = null;
+  const current = runtime.running;
+  runtime.running = null;
   if (current === null) return;
-  await Promise.all(current.clients.map((client) => client.dispose()));
+  await Promise.all(current.clients.map((client) => client.dispose().catch(() => undefined)));
 }
 
 async function startLanguageClient(
@@ -57,7 +75,7 @@ async function startLanguageClient(
       },
     },
     clientOptions: {
-      documentSelector: [...server.languageIds],
+      documentSelector: documentSelectorFor(server),
       workspaceFolder: {
         index: 0,
         name: "workspace",
@@ -74,7 +92,7 @@ async function startLanguageClient(
     ]);
     return client;
   } catch {
-    await client.dispose();
+    await client.dispose().catch(() => undefined);
     return null;
   }
 }

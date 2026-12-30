@@ -353,7 +353,12 @@
 [data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-fill,
 [data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-connected-edge,
 [data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-divider,
-[data-vscode-host] .monaco-workbench .part.editor .tabs-container .tab .tab-border-top-container,
+[data-vscode-host]
+  .monaco-workbench
+  .part.editor
+  .tabs-container
+  .tab:not(.dirty)
+  .tab-border-top-container,
 [data-vscode-host]
   .monaco-workbench
   .part.editor
@@ -361,6 +366,40 @@
   .tab
   .tab-border-bottom-container {
   display: none !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench
+  .part.editor
+  .tabs-container
+  .tab.dirty
+  > .tab-actions
+  .action-label {
+  opacity: 1 !important;
+}
+
+[data-vscode-host]
+  .monaco-workbench
+  .part.editor
+  .tabs-container
+  .tab.dirty:not(:hover)
+  > .tab-actions
+  .action-label.codicon-close::before,
+[data-vscode-host]
+  .monaco-workbench
+  .part.editor
+  .tabs-container
+  .tab.dirty:not(:hover)
+  > .tab-actions
+  .action-label.codicon-close-small::before {
+  content: "" !important;
+  display: block !important;
+  width: 8px !important;
+  height: 8px !important;
+  margin: 4px !important;
+  border-radius: 50% !important;
+  background: var(--foreground) !important;
+  font-size: 0 !important;
 }
 
 [data-vscode-host] .monaco-workbench .monaco-icon-label::before {

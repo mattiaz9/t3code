@@ -30,6 +30,7 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
   "bufferutil",
   "utf-8-validate",
   // Language servers load their own files from disk beside the package.
+  "@tailwindcss/language-server",
   "pyright",
   "fsevents",
   "yaml-language-server",
@@ -69,10 +70,17 @@ const CURSOR_RUNTIME_DEPENDENCIES = [
   "@fastify/busboy",
 ] as const;
 
+// Exact names: a "typescript" prefix would also externalize typescript-legacy.
+const CLI_RUNTIME_EXTERNAL_PACKAGES = [
+  // typescript-language-server falls back to this install when the workspace compiler has no tsserver.js.
+  "typescript",
+] as const;
+
 export function isRuntimeExternalCliDependency(id: string): boolean {
   return (
     CLI_RUNTIME_EXTERNAL_PREFIXES.some((prefix) => id.startsWith(prefix)) ||
-    CURSOR_RUNTIME_DEPENDENCIES.some((name) => id === name || id.startsWith(`${name}/`))
+    CURSOR_RUNTIME_DEPENDENCIES.some((name) => id === name || id.startsWith(`${name}/`)) ||
+    CLI_RUNTIME_EXTERNAL_PACKAGES.some((name) => id === name || id.startsWith(`${name}/`))
   );
 }
 

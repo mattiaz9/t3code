@@ -17,7 +17,6 @@ import * as Path from "effect/Path";
 import * as ServerConfig from "../config.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
-import { parseSettingsJson } from "./settings.ts";
 
 export class VsCodeEditor extends Context.Service<
   VsCodeEditor,
@@ -120,19 +119,15 @@ const make = Effect.gen(function* () {
 
   const writeUserSettings: VsCodeEditor["Service"]["writeUserSettings"] = Effect.fn(
     "VsCodeEditor.writeUserSettings",
-  )(function* (input) {
-    yield* Effect.try({
-      try: () => parseSettingsJson(input.contents),
-      catch: (cause) => fail("User settings must be a JSON object.", { cause }),
-    });
-    yield* fileSystem
-      .makeDirectory(settingsDir, { recursive: true })
-      .pipe(Effect.mapError((cause) => fail("User settings could not be saved.", { cause })));
-    yield* fileSystem
-      .writeFileString(settingsPath, input.contents)
-      .pipe(Effect.mapError((cause) => fail("User settings could not be saved.", { cause })));
-    return input;
-  });
+  )(
+    function* (input) {
+      // Stored as typed: VS Code reads JSONC and reports mistakes itself, and refusing loses the edit.
+      yield* fileSystem.makeDirectory(settingsDir, { recursive: true });
+      yield* fileSystem.writeFileString(settingsPath, input.contents);
+      return input;
+    },
+    Effect.mapError((cause) => fail("User settings could not be saved.", { cause })),
+  );
 
   const stat: VsCodeEditor["Service"]["stat"] = Effect.fn("VsCodeEditor.stat")(function* (input) {
     const target = yield* resolveReadablePath(input.cwd, input.relativePath);

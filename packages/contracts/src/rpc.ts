@@ -355,7 +355,7 @@ import {
   VsCodeStatResult,
   VsCodeUserSettings,
   VsCodeWorkspacePathInput,
-  VsCodeWorkspaceRootInput,
+  VsCodeListLanguageServersInput,
   VsCodeWriteFileInput,
 } from "./vscode.ts";
 import {
@@ -1949,7 +1949,7 @@ const WsVsCodeRenameRpc = Rpc.make(WS_METHODS.vscodeRename, {
 });
 
 const WsVsCodeListLanguageServersRpc = Rpc.make(WS_METHODS.vscodeListLanguageServers, {
-  payload: VsCodeWorkspaceRootInput,
+  payload: VsCodeListLanguageServersInput,
   success: VsCodeLanguageServerList,
   error: Schema.Union([VsCodeEditorError, EnvironmentAuthorizationError]),
 });
