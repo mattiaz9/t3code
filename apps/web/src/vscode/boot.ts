@@ -15,6 +15,8 @@ import {
   MenuId,
   MenuRegistry,
 } from "@codingame/monaco-vscode-api/vscode/vs/platform/actions/common/actions";
+import { CommandsRegistry } from "@codingame/monaco-vscode-api/vscode/vs/platform/commands/common/commands";
+import { combinedDisposable } from "@codingame/monaco-vscode-api/vscode/vs/base/common/lifecycle";
 import { KeyCode, KeyMod } from "@codingame/monaco-vscode-api/vscode/vs/base/common/keyCodes";
 import {
   KeybindingsRegistry,
@@ -61,6 +63,7 @@ import "vscode/localExtensionHost";
 
 import { getMessages, msg } from "gt-react";
 
+import { joinDiffFilePath } from "~/diffFileActions";
 import type { ThemeAppearance } from "~/themePalette";
 import { subscribeToThemeSyntax } from "~/themePalette";
 
@@ -75,10 +78,18 @@ import {
   TOOL_EXTENSION_KINDS,
   watchToolExtensions,
 } from "./toolExtensions";
+import {
+  hideThreadEditors,
+  isShowingThread,
+  runInWorkbenchOrder,
+  showThreadEditors,
+  watchThreadEditors,
+} from "./threadEditors";
 import { readCodeEditorTokenColors, readT3ChromeColors } from "./theme";
 import "./workbench.css";
 
 export interface CodeWorkbenchTarget {
+  readonly threadKey: string;
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
   readonly appearance: ThemeAppearance;
@@ -117,6 +128,10 @@ interface CodeWorkbenchRuntime {
   started?: Promise<void>;
   fileSystem?: WorkspaceFileSystemProvider;
   currentTarget?: CodeWorkbenchTarget;
+  /** Environment and folder the workbench has loaded. */
+  workspace?: string;
+  /** Last file request opened per thread, so returning to a thread does not repeat it. */
+  openedRequests: Map<string, number>;
   lastSavedSettings: string;
   persistTimer: number;
   initialized: boolean;
@@ -125,6 +140,7 @@ interface CodeWorkbenchRuntime {
 const runtime: CodeWorkbenchRuntime = ((
   window as Window & { __t3VsCodeRuntime?: CodeWorkbenchRuntime }
 ).__t3VsCodeRuntime ??= {
+  openedRequests: new Map(),
   lastSavedSettings: "",
   persistTimer: 0,
   initialized: false,
@@ -164,6 +180,34 @@ async function registerCodeSettingsMenus(): Promise<void> {
       });
     }
   }
+}
+
+/**
+ * VS Code registers its own reveal command only in its Electron build, so the web workbench has none.
+ * Returns a function that removes the menu item.
+ */
+export function registerExplorerReveal(
+  label: string,
+  revealHostPath: (absolutePath: string) => void,
+): () => void {
+  const id = "t3.revealInFileManager";
+  const registration = combinedDisposable(
+    CommandsRegistry.registerCommand(id, (_accessor, resource: unknown) => {
+      const { currentTarget, fileSystem } = runtime;
+      if (!URI.isUri(resource) || !currentTarget || !fileSystem) return;
+      // Built from the host's root: fsPath uses the browser's separators, which differ under WSL.
+      const relativePath = fileSystem.relativePath(resource);
+      revealHostPath(
+        relativePath ? joinDiffFilePath(currentTarget.cwd, relativePath) : currentTarget.cwd,
+      );
+    }),
+    MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
+      command: { id, title: label },
+      group: "navigation",
+      order: 30,
+    }),
+  );
+  return () => registration.dispose();
 }
 
 async function persistUserSettings(environmentId: EnvironmentId): Promise<void> {
@@ -371,7 +415,8 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
       }),
       ...getLifecycleServiceOverride(),
       ...getWorkspaceTrustOverride(),
-      ...getWorkingCopyServiceOverride(),
+      // threadEditors keeps unsaved files per thread. VS Code's own copies would reopen in any thread.
+      ...getWorkingCopyServiceOverride({ storage: "memory" }),
     },
     container,
     constructOptions,
@@ -399,20 +444,22 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
     if (runtime.currentTarget) void applyTheme(runtime.currentTarget.appearance);
   });
   const editorService = await getService(IEditorService);
+  await watchThreadEditors();
   editorService.onDidActiveEditorChange(() => {
     void revealActiveFileInExplorer();
   });
+}
+
+function isCurrentTarget(target: CodeWorkbenchTarget): boolean {
+  const current = runtime.currentTarget;
+  return current?.threadKey === target.threadKey && current.cwd === target.cwd;
 }
 
 export async function attachCodeWorkbench(
   parent: HTMLElement,
   target: CodeWorkbenchTarget,
 ): Promise<void> {
-  const previous = runtime.currentTarget;
-  runtime.currentTarget =
-    previous && previous.cwd === target.cwd && previous.revealRequestId > target.revealRequestId
-      ? previous
-      : target;
+  runtime.currentTarget = target;
   startIconThemeAssetRewrite(openVsxUnpkgProxyBase(target.httpBaseUrl));
   if (!runtime.hostElement) {
     runtime.hostElement = document.createElement("div");
@@ -423,29 +470,38 @@ export async function attachCodeWorkbench(
   runtime.hostElement.style.display = "block";
   runtime.hostElement.style.background = "var(--background)";
   parent.append(runtime.hostElement);
-  if (!runtime.started) {
-    runtime.started = startWorkbench(runtime.hostElement, target);
-  }
-  await runtime.started;
-  if (runtime.initialized && !workbenchMounted()) {
-    window.location.reload();
-    return;
-  }
-  runtime.fileSystem?.setTarget(target.environmentId, target.cwd);
-  await reinitializeWorkspace({ id: workspaceId(target.cwd), uri: URI.file(target.cwd) });
-  const stored = await runEnvironmentRpc(
-    target.environmentId,
-    WS_METHODS.vscodeReadUserSettings,
-    {},
-  );
-  if (stored.contents !== runtime.lastSavedSettings) {
-    runtime.lastSavedSettings = stored.contents;
-    await updateUserConfiguration(stored.contents);
-  }
-  await applyTheme(target.appearance);
-  await ensureSidebarWidth();
-  void syncLanguageClients(target.environmentId, target.cwd);
-  await openTargetFile(runtime.currentTarget ?? target);
+  await runInWorkbenchOrder(async () => {
+    // The user moved on to another thread while this one waited its turn.
+    if (!isCurrentTarget(target)) return;
+    await (runtime.started ??= startWorkbench(runtime.hostElement!, target));
+    if (runtime.initialized && !workbenchMounted()) {
+      window.location.reload();
+      return;
+    }
+    const thread = { key: target.threadKey, cwd: target.cwd };
+    const switching = !isShowingThread(thread);
+    // Before the file system moves: these tabs belong to the folder it still points at.
+    if (switching) await hideThreadEditors();
+    const workspace = JSON.stringify([target.environmentId, target.cwd]);
+    if (runtime.workspace !== workspace) {
+      runtime.fileSystem?.setTarget(target.environmentId, target.cwd);
+      await reinitializeWorkspace({ id: workspaceId(target.cwd), uri: URI.file(target.cwd) });
+      runtime.workspace = workspace;
+    }
+    if (switching) await showThreadEditors(thread);
+    const stored = await runEnvironmentRpc(
+      target.environmentId,
+      WS_METHODS.vscodeReadUserSettings,
+      {},
+    );
+    if (stored.contents !== runtime.lastSavedSettings) {
+      runtime.lastSavedSettings = stored.contents;
+      await updateUserConfiguration(stored.contents);
+    }
+    await applyTheme(target.appearance);
+    await ensureSidebarWidth();
+    void syncLanguageClients(target.environmentId, target.cwd);
+  });
 }
 
 async function waitForCodeWorkbench(): Promise<void> {
@@ -469,8 +525,13 @@ export async function openCodeWorkbenchSettingsJson(kind: "user" | "workspace"):
 
 export async function openCodeWorkbenchFile(target: CodeWorkbenchTarget): Promise<void> {
   runtime.currentTarget = target;
-  if (!runtime.initialized) return;
-  await openTargetFile(target);
+  await runInWorkbenchOrder(async () => {
+    if (!runtime.initialized || !isShowingThread({ key: target.threadKey, cwd: target.cwd }))
+      return;
+    if (runtime.openedRequests.get(target.threadKey) === target.revealRequestId) return;
+    runtime.openedRequests.set(target.threadKey, target.revealRequestId);
+    await openTargetFile(target);
+  });
 }
 
 export function detachCodeWorkbench(parent: HTMLElement): void {

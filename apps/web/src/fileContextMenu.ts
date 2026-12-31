@@ -195,6 +195,21 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     });
   };
 
+  /** Reveals a file or folder by its absolute path on the host. */
+  const revealHostPath = async (hostPath: string): Promise<void> => {
+    // The resolver needs a root to accept an absolute path, so split off the parent folder.
+    // A backslash separates folders only in Windows paths; on POSIX it is part of a name.
+    const windows = /^(?:[a-zA-Z]:[\\/]|\\\\)/.test(hostPath);
+    const separator = windows
+      ? Math.max(hostPath.lastIndexOf("/"), hostPath.lastIndexOf("\\"))
+      : hostPath.lastIndexOf("/");
+    await activate("reveal-in-folder", {
+      environmentId,
+      filePath: hostPath.slice(separator + 1),
+      workspaceRoot: hostPath.slice(0, separator) || hostPath.slice(0, separator + 1),
+    });
+  };
+
   const show = async (
     target: FileContextMenuTarget,
     position?: { x: number; y: number },
@@ -233,6 +248,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       }),
     capabilities,
     activate,
+    revealHostPath,
     show,
   };
 }

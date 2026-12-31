@@ -138,6 +138,7 @@ export function WorkspaceViewContent(props: {
           >
             <VsCodeCodeSurface
               key={`${props.environmentId}:${files.workspaceRoot}`}
+              threadKey={threadKey}
               environmentId={props.environmentId}
               cwd={files.workspaceRoot}
               visible={props.view === "code"}

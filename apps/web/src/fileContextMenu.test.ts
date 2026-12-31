@@ -85,6 +85,23 @@ describe("useFileContextMenu", () => {
     ]);
   });
 
+  it.each(["/workspace/project", "/workspace/project/src/a\\b.ts", "C:\\workspace\\project\\src"])(
+    "reveals the host path %s",
+    async (hostPath) => {
+      state.remoteOpen = { state: { mode: "local-exec" }, isResolved: true };
+      state.openInEditor.mockClear();
+      await useFileContextMenu(BASE_TARGET.environmentId).revealHostPath(hostPath);
+      expect(state.openInEditor.mock.calls).toEqual([
+        [
+          {
+            environmentId: BASE_TARGET.environmentId,
+            input: { cwd: hostPath, editor: "file-manager", position: {}, reveal: true },
+          },
+        ],
+      ]);
+    },
+  );
+
   it("opens files on the server host when remote open is local-exec", async () => {
     state.remoteOpen = { state: { mode: "local-exec" }, isResolved: true };
     state.openInEditor.mockClear();

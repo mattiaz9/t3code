@@ -47,7 +47,9 @@ content between three views:
   `unsafe-eval`, `extension-file:`, and `data:` so the extension host can load language
   features, themes, and grammars. The editor shows breadcrumbs with the file path above the
   code; they stay visible while the file scrolls. Opening or selecting a file expands the
-  explorer to that file.
+  explorer to that file. The explorer's context menu has Reveal in Finder (File Explorer or Files
+  on other systems), shown only when the environment runs on this machine. VS Code's web build
+  has no such command, so `registerExplorerReveal` in `boot.ts` adds it.
 
 In the Browser and Code views, the thread details, terminal drawer and right panel are hidden,
 along with their header toggles. Their keyboard shortcuts do nothing: `terminal.*`,
@@ -57,8 +59,17 @@ composer chords are off too, so keys never land in the hidden composer. Preview 
 zoom, find, focus URL) still work in the Browser view. Switching back to Chat restores every panel
 as it was, because their open state is never changed, only ignored.
 
-The selected view and the Code view's open file are per thread and in memory only, so a reload
-returns to Chat. Embedded side-chat panes always render as Chat.
+The selected view is per thread and in memory only, so a reload returns to Chat.
+
+Each thread keeps its own open files in the Code view: tabs, split editors, the active file and
+unsaved edits. They survive a reload (IndexedDB, in this browser only). Settling, archiving or
+deleting the thread clears them, from this device or another. A thread with unsaved edits keeps its
+files until those are saved, because the edits exist nowhere else. The workbench is a single
+instance, so `threadEditors.ts` swaps its tabs on each switch, and every switch goes through
+`runInWorkbenchOrder`. Unsaved files are stored as VS Code backups with the disk version they
+started from, so saving over a file an agent changed meanwhile still reports a conflict.
+
+Embedded side-chat panes always render as Chat.
 
 Opening a thread from the sidebar selects Chat, including a click on the thread that is already
 open. Search results, row keyboard activation, jump and traversal shortcuts, and a sidebar action
@@ -116,6 +127,7 @@ records source locations.
   `WorkspaceViewContent` (mounts the lazy `PreviewPanel` or `VsCodeCodeSurface`).
 - `apps/web/src/vscode/`: boots `@codingame/monaco-vscode-api` in the Code tab. Files go through
   the environment RPCs. There is no VS Code workbench server.
+- `apps/web/src/vscode/threadEditors.ts` and `threadEditorsStore.ts`: each thread's open files.
 - `apps/web/src/components/preview/openDiscoveredPort.ts`: a Servers-list click switches to the
   Browser view.
 - `apps/web/src/components/ChatView.tsx`: all wiring; search for `chatViewActive` and

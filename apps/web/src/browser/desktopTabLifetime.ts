@@ -57,7 +57,7 @@ function closeDevTools(tabId: string): void {
 }
 
 /** A missing row alone proves nothing: idle subagents are listed only while something reads them. */
-const threadClosedAtom = (ref: ScopedThreadRef) =>
+export const threadClosedAtom = (ref: ScopedThreadRef) =>
   Atom.make((get) => {
     const shell = get(environmentThreadShells.quietThreadShellAtom(ref));
     return shell === null

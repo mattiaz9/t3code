@@ -1,12 +1,14 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { useFileContextMenu } from "~/fileContextMenu";
 import { useTheme } from "~/hooks/useTheme";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import { loadCodeWorkbenchBoot } from "~/vscode/loadBoot";
 
 export function VsCodeCodeSurface(props: {
+  readonly threadKey: string;
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
   readonly visible: boolean;
@@ -36,6 +38,7 @@ export function VsCodeCodeSurface(props: {
         bootRef.current = module;
         if (cancelled || generation !== attachGeneration.current) return;
         await module.attachCodeWorkbench(host, {
+          threadKey: props.threadKey,
           environmentId: props.environmentId,
           cwd: props.cwd,
           appearance: resolvedTheme,
@@ -57,12 +60,13 @@ export function VsCodeCodeSurface(props: {
         bootRef.current?.detachCodeWorkbench(host);
       }
     };
-  }, [gt, props.cwd, props.environmentId, resolvedTheme, httpBaseUrl]);
+  }, [gt, props.threadKey, props.cwd, props.environmentId, resolvedTheme, httpBaseUrl]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the requested file in the already mounted workbench
   useEffect(() => {
     void loadCodeWorkbenchBoot().then((module) =>
       module.openCodeWorkbenchFile({
+        threadKey: props.threadKey,
         environmentId: props.environmentId,
         cwd: props.cwd,
         appearance: resolvedTheme,
@@ -74,6 +78,7 @@ export function VsCodeCodeSurface(props: {
       }),
     );
   }, [
+    props.threadKey,
     props.absolutePath,
     props.revealColumn,
     props.revealLine,
@@ -83,6 +88,18 @@ export function VsCodeCodeSurface(props: {
     resolvedTheme,
     httpBaseUrl,
   ]);
+
+  const fileContextMenu = useFileContextMenu(props.environmentId);
+  const { revealLabel } = fileContextMenu.capabilities;
+  const revealHostPath = useEffectEvent((absolutePath: string) => {
+    void fileContextMenu.revealHostPath(absolutePath);
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- adds the reveal item to the workbench's own explorer menu while this host supports it
+  useEffect(() => {
+    if (!ready || revealLabel === undefined) return;
+    return bootRef.current?.registerExplorerReveal(revealLabel, (path) => revealHostPath(path));
+  }, [ready, revealLabel]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the workbench sizes itself from the host box after the Code tab is shown again
   useEffect(() => {
