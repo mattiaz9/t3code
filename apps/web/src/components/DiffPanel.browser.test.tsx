@@ -487,7 +487,6 @@ it.each([
   await vi.waitFor(() => expect(reads).toBeGreaterThan(readsBeforeCommit));
 });
 
-
 it.each([false])(
   "expands an unloaded file on the first click with default collapse %s",
   async (collapsed) => {

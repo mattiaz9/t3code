@@ -3505,9 +3505,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             };
           }
           const cwd = turnInput.runtimePolicy.cwd ?? undefined;
-          const unlistedSkills = skillsAlreadyTold
-            ? []
-            : yield* resolveUnlistedCursorSkills(cwd);
+          const unlistedSkills = skillsAlreadyTold ? [] : yield* resolveUnlistedCursorSkills(cwd);
           const newText = appendCursorSkillCatalog(
             yield* providerMessageTextWithAttachmentPaths({
               text: yield* resolveCursorSkillText(rawText, cwd, turnInput.inlineContextLength),
@@ -3614,7 +3612,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             const skillsAlreadyTold =
               knownSkills?.agent === agent.nativeThreadId
                 ? knownSkills.skills
-                : (turnInput.nativeThreadHasTurns ?? turnInput.runOrdinal > 1);
+                : Boolean(turnInput.nativeThreadHasTurns ?? turnInput.runOrdinal > 1);
             const interrupted = yield* Ref.get(interruptedPrompt);
             const runCheckpointed = (runId?: string) =>
               agent.session.runCheckpointed?.(runId) ?? Effect.succeed(false);
@@ -3710,6 +3708,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
                   instructions: undefined,
                   runtimeInstructions: undefined,
                   compacted: false,
+                  skillsDelivered: false,
                 };
               }
               const mcpServers = blocked.has(T3_MCP_SERVER)
@@ -3872,7 +3871,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             } else if (resume === undefined) {
               yield* Ref.set(skillsTold, {
                 agent: agent.nativeThreadId,
-                skills: skillsAlreadyTold || skillsDelivered,
+                skills: skillsAlreadyTold || skillsDelivered === true,
               });
             }
             // A native resume still continues the stopped request.
