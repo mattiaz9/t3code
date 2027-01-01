@@ -50,6 +50,10 @@ content between three views:
   explorer to that file. The explorer's context menu has Reveal in Finder (File Explorer or Files
   on other systems), shown only when the environment runs on this machine. VS Code's web build
   has no such command, so `registerExplorerReveal` in `boot.ts` adds it.
+  When the environment is disconnected, the view shows the error with a Refresh button. Opening the
+  Code view also reconnects, and the editor attaches again once a new session is up.
+  `attachCodeWorkbench` reads the settings before it changes anything, so a failed attempt can be
+  repeated.
 
 In the Browser and Code views, the thread details, terminal drawer and right panel are hidden,
 along with their header toggles. Their keyboard shortcuts do nothing: `terminal.*`,

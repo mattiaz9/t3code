@@ -327,7 +327,11 @@ async function openTargetFile(target: CodeWorkbenchTarget): Promise<void> {
   await revealInExplorer(resource);
 }
 
-async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarget): Promise<void> {
+async function startWorkbench(
+  container: HTMLElement,
+  target: CodeWorkbenchTarget,
+  settings: string,
+): Promise<void> {
   const alreadyInitialized =
     runtime.initialized ||
     Boolean((window as Window & { __t3VsCodeInitialized?: boolean }).__t3VsCodeInitialized);
@@ -344,14 +348,9 @@ async function startWorkbench(container: HTMLElement, target: CodeWorkbenchTarge
     runtime.fileSystem as unknown as Parameters<typeof registerFileSystemOverlay>[1],
   );
 
-  const stored = await runEnvironmentRpc(
-    target.environmentId,
-    WS_METHODS.vscodeReadUserSettings,
-    {},
-  );
-  runtime.lastSavedSettings = stored.contents;
+  runtime.lastSavedSettings = settings;
   // Without `overwrite`, a copy this browser kept earlier would hide the environment's file.
-  await initUserConfiguration(stored.contents, { overwrite: true });
+  await initUserConfiguration(settings, { overwrite: true });
 
   const constructOptions: IWorkbenchConstructionOptions = {
     enableWorkspaceTrust: false,
@@ -473,10 +472,22 @@ export async function attachCodeWorkbench(
   await runInWorkbenchOrder(async () => {
     // The user moved on to another thread while this one waited its turn.
     if (!isCurrentTarget(target)) return;
-    await (runtime.started ??= startWorkbench(runtime.hostElement!, target));
+    // Before anything changes: a disconnected environment fails here, and the next attempt starts
+    // clean. The workbench starts only once per page, so a failed start could not be repeated.
+    const stored = await runEnvironmentRpc(
+      target.environmentId,
+      WS_METHODS.vscodeReadUserSettings,
+      {},
+    );
+    if (!isCurrentTarget(target)) return;
+    await (runtime.started ??= startWorkbench(runtime.hostElement!, target, stored.contents));
     if (runtime.initialized && !workbenchMounted()) {
       window.location.reload();
       return;
+    }
+    if (stored.contents !== runtime.lastSavedSettings) {
+      runtime.lastSavedSettings = stored.contents;
+      await updateUserConfiguration(stored.contents);
     }
     const thread = { key: target.threadKey, cwd: target.cwd };
     const switching = !isShowingThread(thread);
@@ -489,15 +500,6 @@ export async function attachCodeWorkbench(
       runtime.workspace = workspace;
     }
     if (switching) await showThreadEditors(thread);
-    const stored = await runEnvironmentRpc(
-      target.environmentId,
-      WS_METHODS.vscodeReadUserSettings,
-      {},
-    );
-    if (stored.contents !== runtime.lastSavedSettings) {
-      runtime.lastSavedSettings = stored.contents;
-      await updateUserConfiguration(stored.contents);
-    }
     await applyTheme(target.appearance);
     await ensureSidebarWidth();
     void syncLanguageClients(target.environmentId, target.cwd);
