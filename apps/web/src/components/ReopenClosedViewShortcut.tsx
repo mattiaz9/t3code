@@ -74,6 +74,7 @@ const PREVIEW_FORWARDED_COMMANDS = [
   "workspaceView.browser",
   "workspaceView.code",
   "sidebar.toggle",
+  "terminal.toggle",
   "rightPanel.toggle",
   "rightPanel.toggleMaximized",
   "rightPanel.new",
