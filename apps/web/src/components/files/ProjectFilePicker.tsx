@@ -8,6 +8,7 @@ import type { MessageResolver } from "~/i18n/messages";
 import { useActiveProjectTarget, type ActiveProjectTarget } from "~/hooks/useActiveProjectTarget";
 import { useDelayedStatus } from "~/hooks/useDelayedStatus";
 import { useTheme } from "~/hooks/useTheme";
+import { closeMobileSidebar } from "~/mobileSidebar";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useWorkspaceViewStore } from "~/workspaceViewStore";
 
@@ -126,6 +127,7 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
     ),
     icon: <PierreEntryIcon pathValue={match.path} kind="file" theme={resolvedTheme} />,
     run: async () => {
+      closeMobileSidebar();
       useWorkspaceViewStore.getState().openCodeFile(scopedThreadKey(target.threadRef), match.path);
     },
   }));
